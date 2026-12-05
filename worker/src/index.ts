@@ -241,7 +241,7 @@ export default {
     const prefs = parsePrefs(body.prefs);
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify(["v2", question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
+    const norm = JSON.stringify(["v3", question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);
@@ -293,7 +293,8 @@ export default {
         libraryTerm: libTerm,
         libraryTerms: p.library_terms,
         picks: a.picks.map((pk) => ({ ...items[pk.id], reason: pk.reason })),
-        others: items.filter((_, i) => !a.picks.some((pk) => pk.id === i)).slice(0, 20),
+        // Samo zapisi koje je AI ocijenio relevantnima (izvori vraćaju i nevezano, npr. Wikisource full-text).
+        others: a.related.map((i) => items[i]).slice(0, 20),
         libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(libTerm, city) : [],
         sources: results.map((r) => ({ source: r.source, count: r.items.length, error: r.error })),
       };

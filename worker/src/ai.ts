@@ -21,6 +21,9 @@ const AnswerSchema = z.object({
   picks: z
     .array(z.object({ id: z.number().int(), reason: z.string() }))
     .describe("Do 6 najboljih zapisa iz popisa, po ID-u, s jednom rečenicom zašto"),
+  related: z
+    .array(z.number().int())
+    .describe("ID-jevi OSTALIH zapisa (izvan picks) koji su stvarno o temi pitanja; nevezane izostavi"),
   suggest_libraries: z.boolean().describe("true ako korisnik treba posuditi knjigu u knjižnici"),
 });
 
@@ -86,6 +89,8 @@ Pravila:
 - Dobivaš i upite za hrvatske knjižnice. Ako djelo nije slobodno dostupno, reci pod kojim
   pojmom ga traži u knjižnicama ispod odgovora (prvi upit, npr. „Tehnofeudalizam”). Ne tvrdi da
   knjižnica ima ili nema knjigu ni da prijevod sigurno postoji: to ne znaš.
+- U related stavi samo zapise koji su stvarno o temi pitanja. Pretraga vraća i nevezane zapise
+  (npr. enciklopedijske članke koji temu samo usput spominju); njih izostavi. Bolje prazno nego krivo.
 - Budi kratak i konkretan.`;
 
 export class AiRefusal extends Error {}
@@ -181,6 +186,7 @@ export async function summarize(
   const out = res.parsed_output;
   if (!out) throw new Error("AI nije vratio odgovor");
   out.picks = out.picks.filter((pk) => pk.id >= 0 && pk.id < items.length).slice(0, 6);
+  out.related = [...new Set(out.related ?? [])].filter((id) => id >= 0 && id < items.length && !out.picks.some((pk) => pk.id === id));
   // Model ponekad ipak spomene interne ID-jeve; korisniku ne znače ništa.
   out.answer = out.answer
     .replace(/\s*\((?:ID|id|zapis[ia]?|record)\s*\d+(?:\s*(?:i|and|,|-)\s*(?:ID|id|zapis[ia]?)?\s*\d+)*\)/gi, "")
