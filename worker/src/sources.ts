@@ -296,12 +296,19 @@ export async function searchAll(
   );
 }
 
+// ZaKi katalozi gradskih knjižnica (KGZ, Rijeka, Split…) — pojam ide u URL rezultata.
+const zaki = (host: string, q: string) =>
+  `https://${host}/pagesResults/rezultati.aspx?searchById=1&sort=0&spid0=1&spv0=${q}&mdid0=0&vzid0=0&currentPage=1`;
+
 // Poveznice na kataloge knjižnica (nemaju javni API) — za posudbu novijih djela.
 export function libraryLinks(term: string) {
   const q = enc(term);
   return [
     { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${q}` },
     { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${q}` },
+    { name: "Knjižnice grada Zagreba", url: zaki("katalog.kgz.hr", q) },
+    { name: "Gradska knjižnica Rijeka", url: zaki("katalog.gkr.hr", q) },
+    { name: "Gradska knjižnica Split", url: zaki("katalog.gkmm.hr", q) },
     { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${q}` },
     { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${q}` },
     { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${q}` },

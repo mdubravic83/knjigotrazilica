@@ -241,6 +241,8 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
 
 <script>
 {
+// ZaKi katalozi (KGZ, Rijeka, Split, Pula…) primaju pojam u URL-u rezultata
+const zaki=host=>q=>`https://${host}/pagesResults/rezultati.aspx?searchById=1&sort=0&spid0=1&spv0=${q}&mdid0=0&vzid0=0&currentPage=1`;
 const DRAWERS=[
   {id:"klasici",name:"Klasici i javno dobro",note:"Cijele knjige za slobodno preuzimanje, ali samo autora umrlih prije više od 70 godina. Andrić, Krleža, Selimović ili živi autori ovdje legalno ne mogu biti: njih traži u katalozima knjižnica iznad.",src:[
     {n:"Project Gutenberg",d:"EPUB, Kindle, TXT, HTML",w:"Preko 75 000 knjiga u javnom dobru, uglavnom na engleskom.",t:["EPUB","Kindle","TXT"],u:q=>"https://www.gutenberg.org/ebooks/search/?query="+q},
@@ -260,6 +262,17 @@ const DRAWERS=[
     {n:"DIZBI HAZU",w:"Digitalizirana baština Hrvatske akademije znanosti i umjetnosti.",t:["HR","online"],u:q=>"https://dizbi.hazu.hr/?msq="+q},
     {n:"Europeana",w:"Europska digitalna baština: knjige, rukopisi i novine iz stotina knjižnica.",t:["EU","online"],u:q=>"https://www.europeana.eu/hr/search?query="+q},
     {n:"e-Lektire",w:"Školske lektire za slobodno čitanje (CARNET). Pretraga je na samoj stranici.",t:["HR","lektira"],h:"https://lektire.skole.hr/"}
+  ]},
+  {id:"gradovi",name:"Gradske knjižnice",note:"Katalozi gradskih knjižnica: vidiš ima li knjiga u tvom gradu i je li slobodna za posudbu. Za posudbu treba članska iskaznica te knjižnice.",src:[
+    {n:"Knjižnice grada Zagreba",w:"Katalog svih ogranaka KGZ-a u Zagrebu.",t:["Zagreb","posudba"],u:zaki("katalog.kgz.hr")},
+    {n:"Gradska knjižnica Rijeka",w:"Katalog GKR-a, uključujući e-knjige i zvučne e-knjige za članove.",t:["Rijeka","posudba"],u:zaki("katalog.gkr.hr")},
+    {n:"Gradska knjižnica Marka Marulića Split",w:"Katalog splitske gradske knjižnice i njezinih ogranaka.",t:["Split","posudba"],u:zaki("katalog.gkmm.hr")},
+    {n:"Gradska i sveučilišna knjižnica Osijek",w:"Katalozi GISKO-a i osječkih knjižnica. Pojam upiši na stranici.",t:["Osijek","posudba"],h:"https://www.gskos.unios.hr/index.php/katalog-gisko/"},
+    {n:"Gradska knjižnica Zadar",w:"Skupni katalog zadarskih knjižnica. Pojam upiši na stranici.",t:["Zadar","posudba"],h:"https://www.gkzd.hr/content/skupni-katalog"},
+    {n:"Gradska knjižnica Pula",w:"Katalog pulske knjižnice. Članovi mogu posuditi e-knjige i audioknjige preko ZaKi Booka.",t:["Pula","posudba"],u:zaki("katalog.gkc-pula.hr")},
+    {n:"Gradska knjižnica Karlovac",w:"Katalog karlovačke gradske knjižnice.",t:["Karlovac","posudba"],u:zaki("katalog.gkka.hr")},
+    {n:"Gradska knjižnica Šibenik",w:"Katalog šibenske knjižnice „Juraj Šižgorić”.",t:["Šibenik","posudba"],u:zaki("sibenik.zaki.com.hr")},
+    {n:"Dubrovačke knjižnice",w:"Katalog dubrovačkih gradskih knjižnica.",t:["Dubrovnik","posudba"],u:zaki("katalog.dkd.hr")}
   ]},
   {id:"posudba",name:"Posudba i knjižnice",note:"Za novije knjige: digitalna posudba ili pronalazak u knjižnici blizu tebe.",src:[
     {n:"Open Library",w:"Katalog milijuna knjiga, dio dostupan za besplatnu digitalnu posudbu.",t:["posudba","EPUB","PDF"],u:q=>"https://openlibrary.org/search?q="+q},
@@ -285,7 +298,7 @@ const DRAWERS=[
     {n:"Google Books",w:"Pregled stranica, a dio starijih knjiga cijeli i besplatno.",t:["pregled"],u:q=>"https://www.google.com/search?tbm=bks&q="+q}
   ]}
 ];
-const ORDER=["regija","posudba","strucno","dokumenti","klasici","pregled"];
+const ORDER=["regija","gradovi","posudba","strucno","dokumenti","klasici","pregled"];
 const SORTED=ORDER.map(id=>DRAWERS.find(d=>d.id===id)).filter(Boolean);
 const EXAMPLES=["Ivo Andrić","Marko Marulić","Sherlock Holmes","Pride and Prejudice","machine learning"];
 const $=s=>document.querySelector(s);
