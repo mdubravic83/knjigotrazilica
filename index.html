@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Jedna tražilica za legalne, besplatne i otvorene izvore knjiga i knjižnične kataloge u Hrvatskoj, BiH i regiji.">
+<meta name="color-scheme" content="light dark">
+<title>Knjigotražilica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday — a shared tool for friends
+   IDEA a library card catalogue: one query, many drawers, each card a source
+   PICTURE the search box as a catalogue card, sources as index cards with red rule
+   COLOUR white ground, ink, catalogue red accent, pale card buff, ruling blue
+   TYPE Newsreader (display) + Public Sans (text)
+   LAYOUT title + big search card on top; source cards in a responsive grid grouped by drawer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#17181c,#ecebe6);--muted:light-dark(#5a5c66,#a4a6ae);--card:light-dark(#fbf8ef,#1d1e22);--line:light-dark(#d9d3c2,#34363c);--rule:light-dark(#b9cde3,#2c3d52);--red:light-dark(#c4122f,#ff5a6e);--chip:light-dark(#f1ede2,#26282d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(34px,5vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 24px;max-width:62ch}
+.search{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 20px 18px;position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);background-position:0 54px}
+.search::before{content:"";position:absolute;left:0;right:0;top:52px;height:2px;background:var(--red)}
+.search label{font:600 15px "Public Sans",sans-serif;display:block;margin-bottom:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#q{flex:1 1 260px;font:500 20px/1.3 Newsreader,Georgia,serif;padding:12px 14px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+#q:focus{outline:3px solid color-mix(in srgb,var(--red) 40%,transparent);outline-offset:1px}
+button{font:600 15px "Public Sans",sans-serif;padding:0 18px;min-height:48px;border-radius:4px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:hover{opacity:.88}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.chips span{font-size:14px;color:var(--muted)}
+.chip{font:500 14px "Public Sans",sans-serif;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:18px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 8px}
+.filters button{min-height:40px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font:700 26px/1.15 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:32px 0 4px}
+.drawer>p{color:var(--muted);margin:0 0 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.src{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px 16px;border-top:3px solid var(--red)}
+.src h3{font:700 18px/1.2 "Public Sans",sans-serif;margin:0 0 4px}
+.src .what{font-size:14px;color:var(--muted);margin:0 0 10px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tag{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--chip);border:1px solid var(--line)}
+.src a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;border-radius:4px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.src a span:last-child{white-space:nowrap}
+.src a:hover{background:var(--red)}
+.src a[aria-disabled=true]{background:var(--chip);color:var(--muted);pointer-events:none}
+.recent{margin-top:14px;font-size:14px;color:var(--muted)}
+.recent button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--ink);border:1px dashed var(--line);margin:4px 6px 0 0}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer p{max-width:72ch;margin:0 0 8px}
+@media(max-width:600px){.search{padding:16px}#q{font-size:18px}button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+
+<section class="band">
+  <div class="wrap">
+    <h1>Knjigotražilica</h1>
+    <p class="lead">Upiši naslov, autora ili temu. Svaka kartica ispod otvara tu pretragu u jednoj legalnoj, besplatnoj ili otvorenoj knjižnici.</p>
+    <form class="search" id="form" autocomplete="off">
+      <label for="q">Što tražiš?</label>
+      <div class="row">
+        <input id="q" type="search" placeholder="npr. Na Drini ćuprija, Marulić, machine learning" enterkeyhint="search">
+        <button type="submit">Pripremi pretragu</button>
+        <button type="button" class="ghost" id="clear">Očisti</button>
+      </div>
+      <div class="chips" id="examples"><span>Primjeri:</span></div>
+      <div class="recent" id="recent" hidden></div>
+    </form>
+    <div class="filters" id="filters" role="group" aria-label="Vrsta izvora"></div>
+    <div id="drawers"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Svi izvori su legalni: javno dobro (autori umrli prije više od 70 godina), otvoreni pristup ili posudba kroz knjižnicu. Za novije knjige najbolji je put knjižnica: NSK i BUKINET za Hrvatsku, COBISS+ za BiH i regiju, a WorldCat za ostatak svijeta. Mnoge gradske knjižnice nude i besplatnu posudbu e-knjiga uz članstvo.</p>
+    <p>Pretraga se otvara na stranici izvora. Ova stranica ništa ne preuzima i ne sprema osim zadnjih pretraga u tvom pregledniku.</p>
+  </div>
+</footer>
+
+<script>
+{
+const DRAWERS=[
+  {id:"klasici",name:"Klasici i javno dobro",note:"Cijele knjige za slobodno preuzimanje (EPUB, Kindle, PDF, HTML).",src:[
+    {n:"Project Gutenberg",w:"Preko 75 000 knjiga u javnom dobru, uglavnom na engleskom.",t:["EPUB","Kindle","TXT"],u:q=>"https://www.gutenberg.org/ebooks/search/?query="+q},
+    {n:"Standard Ebooks",w:"Pažljivo uređena izdanja klasika, lijepa tipografija.",t:["EPUB","Kindle"],u:q=>"https://standardebooks.org/ebooks?query="+q},
+    {n:"Wikizvor (hrvatski)",w:"Hrvatska književnost i dokumenti u javnom dobru.",t:["HR","online"],u:q=>"https://hr.wikisource.org/w/index.php?search="+q},
+    {n:"Wikisource (engleski)",w:"Velika zbirka tekstova u javnom dobru.",t:["EN","EPUB"],u:q=>"https://en.wikisource.org/w/index.php?search="+q},
+    {n:"LibriVox",w:"Besplatne zvučne knjige klasika, čitaju volonteri.",t:["audio","MP3"],u:q=>"https://librivox.org/search?search_form=advanced&q="+q}
+  ]},
+  {id:"regija",name:"Hrvatska, BiH i regija",note:"Katalozi knjižnica pokazuju gdje knjigu možeš posuditi, a digitalne zbirke nude stare knjige i časopise online.",src:[
+    {n:"NSK katalog",w:"Nacionalna i sveučilišna knjižnica u Zagrebu: što ima i je li dostupno.",t:["HR","posudba"],u:q=>"https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,"+q},
+    {n:"Skupni katalog BUKINET",w:"Zajednički katalog NSK i hrvatskih sveučilišnih i znanstvenih knjižnica.",t:["HR","knjižnice"],u:q=>"https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,"+q},
+    {n:"COBISS+ Bosna i Hercegovina",w:"Uzajamni katalog knjižnica u BiH, uključujući Nacionalnu i univerzitetsku biblioteku BiH.",t:["BiH","posudba"],u:q=>"https://plus.cobiss.net/cobiss/bh/bs/bib/search?q="+q},
+    {n:"COBISS+ Srbija",w:"Uzajamni katalog knjižnica u Srbiji.",t:["SRB","posudba"],u:q=>"https://plus.cobiss.net/cobiss/sr/sr/bib/search?q="+q},
+    {n:"COBISS+ Crna Gora",w:"Uzajamni katalog knjižnica u Crnoj Gori.",t:["CG","posudba"],u:q=>"https://plus.cobiss.net/cobiss/cg/sr/bib/search?q="+q},
+    {n:"COBISS+ Slovenija",w:"Uzajamni katalog slovenskih knjižnica.",t:["SLO","posudba"],u:q=>"https://plus.cobiss.net/cobiss/si/sl/bib/search?q="+q},
+    {n:"Hrčak",w:"Portal hrvatskih znanstvenih i stručnih časopisa, članci u otvorenom pristupu.",t:["HR","PDF","radovi"],u:q=>"https://hrcak.srce.hr/pretraga?q="+q},
+    {n:"DIZBI HAZU",w:"Digitalizirana baština Hrvatske akademije znanosti i umjetnosti.",t:["HR","online"],u:q=>"https://dizbi.hazu.hr/?msq="+q},
+    {n:"Europeana",w:"Europska digitalna baština: knjige, rukopisi i novine iz stotina knjižnica.",t:["EU","online"],u:q=>"https://www.europeana.eu/hr/search?query="+q},
+    {n:"e-Lektire",w:"Školske lektire za slobodno čitanje (CARNET). Pretraga je na samoj stranici.",t:["HR","lektira"],h:"https://lektire.skole.hr/"}
+  ]},
+  {id:"posudba",name:"Posudba i knjižnice",note:"Za novije knjige: digitalna posudba ili pronalazak u knjižnici blizu tebe.",src:[
+    {n:"Open Library",w:"Katalog milijuna knjiga, dio dostupan za besplatnu digitalnu posudbu.",t:["posudba","EPUB","PDF"],u:q=>"https://openlibrary.org/search?q="+q},
+    {n:"Internet Archive",w:"Digitalizirane knjige, časopisi i stari tekstovi.",t:["PDF","posudba"],u:q=>"https://archive.org/search?query="+q},
+    {n:"WorldCat",w:"Pokazuje koje knjižnice u svijetu imaju knjigu.",t:["knjižnice"],u:q=>"https://search.worldcat.org/search?q="+q}
+  ]},
+  {id:"strucno",name:"Stručno i znanstveno",note:"Knjige i radovi u otvorenom pristupu, besplatni za čitanje i preuzimanje.",src:[
+    {n:"DOAB",w:"Directory of Open Access Books: recenzirane stručne knjige.",t:["PDF","otvoreni pristup"],u:q=>"https://directory.doabooks.org/discover?query="+q},
+    {n:"OAPEN",w:"Akademske knjige u otvorenom pristupu, većinom humanistika.",t:["PDF"],u:q=>"https://library.oapen.org/discover?query="+q},
+    {n:"arXiv",w:"Radovi iz fizike, matematike, informatike i AI-ja.",t:["PDF","radovi"],u:q=>"https://arxiv.org/search/?searchtype=all&query="+q},
+    {n:"Semantic Scholar",w:"Pretraga znanstvenih radova s besplatnim PDF-ovima gdje postoje.",t:["radovi"],u:q=>"https://www.semanticscholar.org/search?q="+q}
+  ]},
+  {id:"pregled",name:"Pregled i kupnja",note:"Kad knjiga nije besplatna: pregled sadržaja i gdje je kupiti.",src:[
+    {n:"Google Books",w:"Pregled stranica, a dio starijih knjiga cijeli i besplatno.",t:["pregled"],u:q=>"https://www.google.com/search?tbm=bks&q="+q}
+  ]}
+];
+const EXAMPLES=["Ivo Andrić","Marko Marulić","Sherlock Holmes","Pride and Prejudice","machine learning"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let filter="sve";
+function load(){try{return JSON.parse(localStorage.getItem("kt-recent")||"[]")}catch(e){return[]}}
+function save(list){try{localStorage.setItem("kt-recent",JSON.stringify(list))}catch(e){}}
+let recent=load();
+
+$("#filters").innerHTML=[["sve","Svi izvori"],...DRAWERS.map(d=>[d.id,d.name])].map(([id,n])=>`<button type="button" data-f="${id}" aria-pressed="${id===filter}">${esc(n)}</button>`).join("");
+$("#examples").insertAdjacentHTML("beforeend",EXAMPLES.map(e=>`<button type="button" class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join(""));
+
+function render(){
+  const raw=$("#q").value.trim();
+  const q=encodeURIComponent(raw);
+  $("#drawers").innerHTML=DRAWERS.filter(d=>filter==="sve"||d.id===filter).map(d=>`
+    <div class="drawer"><h2>${esc(d.name)}</h2><p>${esc(d.note)}</p>
+    <div class="grid">${d.src.map(s=>`
+      <article class="src"><h3>${esc(s.n)}</h3><p class="what">${esc(s.w)}</p>
+      <div class="tags">${s.t.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      ${s.h?`<a href="${esc(s.h)}" target="_blank" rel="noopener noreferrer"><span>Otvori stranicu</span><span>↗</span></a>`:`<a href="${raw?esc(s.u(q)):"#"}" target="_blank" rel="noopener noreferrer" aria-disabled="${!raw}">
+        <span>${raw?"Traži „"+esc(raw.length>22?raw.slice(0,21)+"…":raw)+"”":"Upiši pojam gore"}</span><span>${raw?"↗":""}</span></a>`}
+      </article>`).join("")}</div></div>`).join("");
+}
+function renderRecent(){
+  const el=$("#recent");
+  el.hidden=!recent.length;
+  el.innerHTML=recent.length?"Zadnje pretrage: "+recent.map(r=>`<button type="button" data-ex="${esc(r)}">${esc(r)}</button>`).join(""):"";
+}
+function remember(){
+  const v=$("#q").value.trim();
+  if(!v)return;
+  recent=[v,...recent.filter(r=>r.toLowerCase()!==v.toLowerCase())].slice(0,6);
+  save(recent);renderRecent();
+}
+
+$("#q").addEventListener("input",render);
+$("#form").addEventListener("submit",e=>{e.preventDefault();remember();render();const a=document.querySelector(".src a");if(a)a.focus()});
+$("#clear").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus()});
+document.addEventListener("click",e=>{
+  const ex=e.target.closest("[data-ex]");
+  if(ex){$("#q").value=ex.dataset.ex;remember();render();return}
+  const f=e.target.closest("[data-f]");
+  if(f){filter=f.dataset.f;document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter));render();return}
+  if(e.target.closest(".src a"))remember();
+});
+$("#q").value="Ivo Andrić";
+renderRecent();render();
+}
+</script>
+</body>
+</html>
