@@ -12,7 +12,7 @@ DAILY_LIMIT_TOTAL = "300"
 # Popuni id nakon: npx wrangler kv namespace create USAGE
 [[kv_namespaces]]
 binding = "USAGE"
-id = "REPLACE_WITH_KV_ID"
+id = "40871599f20e45b2b44984e03a4b08d9"
 
 # Najviše 5 pitanja u minuti po IP adresi
 [[ratelimits]]
