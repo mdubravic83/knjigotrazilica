@@ -241,7 +241,7 @@ export default {
     const prefs = parsePrefs(body.prefs);
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify([question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
+    const norm = JSON.stringify(["v2", question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);
@@ -265,14 +265,24 @@ export default {
     try {
       const client = makeClient(env.ANTHROPIC_API_KEY);
       const p = await plan(client, env.MODEL, question, history, prefs, usage);
+      // ZaKi katalozi blokiraju Cloudflare IP-jeve (429), pa stanje u knjižnicama ne čitamo uživo;
+      // poveznice koriste upit prilagođen hrvatskim katalozima (hrvatski naslov prijevoda).
       const results = await searchAll(p.search_terms, { openAlexKey: env.OPENALEX_API_KEY, wants: p.wants });
+      const libTerm = p.library_terms[0];
 
       // Prednost: željeni jezik, zatim slobodna preuzimanja, pa posudba, pa katalog.
       const rank: Record<Item["access"], number> = { download: 0, read_online: 1, borrow: 2, catalog: 3 };
       const langRe = prefs.lang !== "any" ? LANG_CODES[prefs.lang] : null;
       const score = (it: Item) => rank[it.access] + (langRe && !(it.language && langRe.test(it.language)) ? 4 : 0);
+      const seen = new Set<string>();
       const items = results
         .flatMap((r) => r.items)
+        .filter((it) => {
+          const k = `${it.title.toLowerCase().replace(/\W+/g, " ").trim()}|${it.year ?? ""}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        })
         .sort((a, b) => score(a) - score(b))
         .slice(0, 40);
 
@@ -280,9 +290,11 @@ export default {
       const payload = {
         answer: a.answer,
         terms: p.search_terms,
+        libraryTerm: libTerm,
+        libraryTerms: p.library_terms,
         picks: a.picks.map((pk) => ({ ...items[pk.id], reason: pk.reason })),
         others: items.filter((_, i) => !a.picks.some((pk) => pk.id === i)).slice(0, 20),
-        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(p.search_terms[0], city) : [],
+        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(libTerm, city) : [],
         sources: results.map((r) => ({ source: r.source, count: r.items.length, error: r.error })),
       };
       ctx.waitUntil(

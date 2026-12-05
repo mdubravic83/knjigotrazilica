@@ -93,6 +93,9 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.
 .libs{margin-top:14px;font-size:15px}
 .libs a{color:var(--red);font-weight:600;margin-right:14px;display:inline-block;padding:4px 0}
 .libs a.mine{font-weight:700}
+.libterm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-size:14px;color:var(--muted)}
+.libterm .chip{min-height:30px;font-size:13px}
+.libterm .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .libs .linkbtn{color:var(--ink);font-weight:500;font-size:14px}
 .more{margin-top:12px}
 .more summary{cursor:pointer;font-weight:600;padding:8px 0}
@@ -342,7 +345,7 @@ const T={hr:{
 "ai.audio":"Zvučna knjiga","ai.get":"⤓ Preuzmi","ai.open":"Otvori zapis ↗",
 "ai.follow":"Dopitaj ili suzi pretragu","ai.followph":"npr. a ima li na hrvatskom? samo zvučne knjige?","ai.followbtn":"Dopitaj",
 "ai.searched":"Pretraženo:","ai.cached":"iz predmemorije","ai.borrow":"Posudi u knjižnici:","ai.mine":"tvoj grad","ai.others":"Ostali rezultati",
-"ai.sources":"Izvori:","ai.down":"(nedostupan)","ai.wait":"Pretražujem izvore i slažem odgovor… (obično 5–15 s)",
+"ai.sources":"Izvori:","ai.libterm":"Pojam za knjižnice:","ai.down":"(nedostupan)","ai.wait":"Pretražujem izvore i slažem odgovor… (obično 5–15 s)",
 "ai.share":"Podijeli ovu pretragu","ai.new":"Novo pitanje","ai.copied":"Link je kopiran.","ai.sharelink":"Link za dijeljenje",
 "ai.badjson":"Neispravan odgovor poslužitelja.","ai.neterr":"Ne mogu dohvatiti odgovor. Provjeri vezu i pokušaj ponovo.","ai.err":"Greška",
 "theme":"Tema","theme.auto":"automatska","theme.light":"svijetla","theme.dark":"tamna",
@@ -400,7 +403,7 @@ const T={hr:{
 "ai.audio":"Audiobook","ai.get":"⤓ Download","ai.open":"Open record ↗",
 "ai.follow":"Ask a follow-up or narrow the search","ai.followph":"e.g. is there a Croatian edition? audiobooks only?","ai.followbtn":"Ask",
 "ai.searched":"Searched:","ai.cached":"from cache","ai.borrow":"Borrow from a library:","ai.mine":"your city","ai.others":"Other results",
-"ai.sources":"Sources:","ai.down":"(unavailable)","ai.wait":"Searching sources and writing an answer… (usually 5–15 s)",
+"ai.sources":"Sources:","ai.libterm":"Library search term:","ai.down":"(unavailable)","ai.wait":"Searching sources and writing an answer… (usually 5–15 s)",
 "ai.share":"Share this search","ai.new":"New question","ai.copied":"Link copied.","ai.sharelink":"Share link",
 "ai.badjson":"Invalid server response.","ai.neterr":"Couldn't get an answer. Check your connection and try again.","ai.err":"Error",
 "theme":"Theme","theme.auto":"automatic","theme.light":"light","theme.dark":"dark",
@@ -676,7 +679,14 @@ function body(d,last){
   let h=`<div class="answer">${esc(d.answer)}<div class="terms">${esc(t("ai.searched"))} ${(d.terms||[]).map(esc).join(", ")}${d.cached?" · "+esc(t("ai.cached")):""}</div></div>`;
   if(last)h+=FOLLOW();
   if(d.picks&&d.picks.length)h+=`<div class="picks">${d.picks.map(card).join("")}</div>`;
-  if(d.libraries&&d.libraries.length)h+=`<div class="libs"><strong>${esc(t("ai.borrow"))}</strong> <button type="button" class="linkbtn" data-open="lendDlg">${esc(t("lend.short"))}</button><br>${d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t("ai.mine"))+")":""} ↗</a>`:"").join("")}</div>`;
+  if(d.libraries&&d.libraries.length){
+    // Isti linkovi s drugim pojmom: zamijeni kodirani pojam u URL-u (worker ga kodira s encodeURIComponent).
+    const base=d.libraryTerm||"",terms=(d.libraryTerms||[]).filter(Boolean),cur=d._libTerm||base;
+    const swap=u=>base&&cur!==base?u.split(encodeURIComponent(base)).join(encodeURIComponent(cur)):u;
+    h+=`<div class="libs"><strong>${esc(t("ai.borrow"))}</strong> <button type="button" class="linkbtn" data-open="lendDlg">${esc(t("lend.short"))}</button>`+
+      (base?`<div class="libterm">${esc(t("ai.libterm"))} ${terms.length>1?terms.map(x=>`<button type="button" class="chip" data-libterm="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join(""):`<b>${esc(cur)}</b>`}</div>`:"<br>")+
+      d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(swap(l.url))}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t("ai.mine"))+")":""} ↗</a>`:"").join("")+`</div>`;
+  }
   if(d.others&&d.others.length)h+=`<details class="more"><summary>${esc(t("ai.others"))} (${d.others.length})</summary><ul>${d.others.map(o=>{const u=safe(o.download)||safe(o.url);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(o.title)}</a>`:esc(o.title)} <span class="meta">· ${esc(o.source)} · ${esc(acc(o.access))}</span></li>`}).join("")}</ul></details>`;
   if(d.sources)h+=`<div class="status">${esc(t("ai.sources"))} ${d.sources.map(s=>esc(s.source)+" "+(s.error?esc(t("ai.down")):s.count)).join(" · ")}</div>`;
   return h;
@@ -712,6 +722,8 @@ $("#askForm").addEventListener("submit",e=>{e.preventDefault();const q=$("#askQ"
 $("#askQ").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#askForm").requestSubmit()}});
 document.addEventListener("submit",e=>{if(e.target.id!=="fuForm")return;e.preventDefault();const q=$("#fuQ").value.trim();if(q.length>=2)ask(q,true)});
 document.addEventListener("click",e=>{
+  const lt=e.target.closest("[data-libterm]");
+  if(lt){const tr=thread[thread.length-1];if(tr&&tr.data){tr.data._libTerm=lt.dataset.libterm;render()}return}
   const b=e.target.closest("[data-save]");if(!b)return;
   const it=REG[Number(b.dataset.save)];if(!it)return;
   KT.toggleShelf(it);const on=KT.onShelf(it);b.setAttribute("aria-pressed",on);b.textContent=on?t("saved"):t("save");
