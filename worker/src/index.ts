@@ -65,7 +65,7 @@ async function isAdmin(req: Request, env: Env) {
 
 async function handleLogin(req: Request, env: Env, h: Record<string, string>) {
   if (!env.ADMIN_PASSWORD || !env.ADMIN_KEY || !env.ADMIN_EMAIL) return json({ error: "Admin prijava nije podešena." }, 503, h);
-  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const ip = await ipHash(env, req);
   const { success } = await env.BURST.limit({ key: `login:${ip}` });
   if (!success) return json({ error: "Previše pokušaja. Pričekaj minutu." }, 429, h);
   const failKey = `loginfail:${today()}:${ip}`;
@@ -112,7 +112,16 @@ function json(body: unknown, status: number, headers: Record<string, string>) {
   });
 }
 
-// Limit po IP-u (KV, približno — dovoljno za zaštitu kredita).
+// IP adresa se nikad ne sprema: koristi se samo jednosmjerni sažetak s dnevnom soli,
+// pa se ni iz brojača ne može doznati adresa niti povezati isti korisnik kroz dane.
+async function ipHash(env: Env, req: Request): Promise<string> {
+  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const data = new TextEncoder().encode(`${ip}|${today()}|${env.ADMIN_KEY ?? "knjigotrazilica"}`);
+  const d = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(d).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Limit po korisniku (KV, približno — dovoljno za zaštitu kredita).
 async function checkIp(env: Env, ip: string): Promise<string | null> {
   const key = `ip:${today()}:${ip}`;
   const n = Number((await env.USAGE.get(key)) ?? 0);
@@ -229,7 +238,7 @@ export default {
       return json({ ...((await hit.json()) as object), cached: true }, 200, h);
     }
 
-    const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+    const ip = await ipHash(env, req);
     const { success } = await env.BURST.limit({ key: ip });
     if (!success) return json({ error: "Previše pitanja zaredom. Pričekaj minutu." }, 429, h);
     if ((await readDay(env, today())).n >= Number(env.DAILY_LIMIT_TOTAL)) {
