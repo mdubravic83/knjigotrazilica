@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Libriq · logo varijante</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#18233a;--muted:#5a5c66;--card:#faf7f0;--line:#e2dccd;--accent:#a4521c;--navy:#1f3a5f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font:700 32px/1.1 Newsreader,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 24px}
+.v{border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 24px;background:var(--card)}
+.v h2{font:700 24px/1.2 Newsreader,Georgia,serif;margin:0 0 4px}
+.v p.d{margin:0 0 16px;color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.big{display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.big img{width:min(100%,240px);height:auto}
+.hdr{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px;border-radius:12px;border:1px solid var(--line);font:700 22px/1 Newsreader,Georgia,serif;margin-bottom:10px}
+.hdr img{width:40px;height:40px}
+.hdr.light{background:#fff;color:#18233a}
+.hdr.dark{background:#111214;color:#ecebe6;border-color:#2f3136}
+.hdr span.btn{margin-left:auto;font:600 14px "Public Sans",sans-serif;background:#a4521c;color:#fff;border-radius:999px;padding:8px 14px}
+.hdr.dark span.btn{background:#e59a5b;color:#1a0d04}
+.phone{background:linear-gradient(160deg,#3d5a80,#98c1d9);border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.app i{display:block;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.35)}
+.app img{width:52px;height:52px;border-radius:14px}
+.app img.round{border-radius:50%}
+.tabs{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tab{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:6px 12px;font-size:13px}
+.tab.dark{background:#202124;color:#e8eaed;border-color:#3c4043}
+.tab img{width:16px;height:16px}
+.sizes{display:flex;align-items:flex-end;gap:14px;margin-top:10px}
+.sizes img{display:block}
+.pick{display:inline-block;margin-top:14px;font-weight:700;color:var(--accent)}
+code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Libriq · logo varijante</h1>
+  <p class="lead">Tri apstraktne varijante u brončanim linijama. Svaka je prikazana u zaglavlju (svijetla i tamna tema), na početnom zaslonu mobitela (Android okrugla i iPhone zaobljena ikona) i na kartici preglednika.</p>
+  <div id="list"></div>
+</main>
+<script>
+const V=[
+  {id:"a",name:"A · Ibrik iz jednog poteza",d:"Kruškoliko tijelo, tanak vrat i kljun iz kojeg pada kap; ispod su valovi koji su ujedno otvorena knjiga. Najelegantnija i najlakše prepoznatljiva."},
+  {id:"b",name:"B · Ibrik od knjige",d:"Tijelo ibrika je otvorena knjiga s recima; iz nje rastu vrat i kljun. Najjače nosi ideju knjige koja toči znanje."},
+  {id:"c",name:"C · Geometrijski",d:"Tijelo je čisti krug s unutarnjim lukovima, a ispod kapi su valići. Najmoderniji i najapstraktniji."}
+];
+const h=v=>{const p=`brand/${v.id}/`;return `<section class="v" id="${v.id}"><h2>${v.name}</h2><p class="d">${v.d}</p>
+<div class="row">
+  <div class="big"><img src="${p}logo.svg" alt="Logo ${v.id.toUpperCase()}"></div>
+  <div>
+    <div class="hdr light"><img src="${p}mark.svg" alt="">Libriq<span class="btn">⤓ App</span></div>
+    <div class="hdr dark"><img src="${p}mark.svg" alt="">Libriq<span class="btn">⤓ App</span></div>
+    <div class="phone">
+      <div class="app"><i></i>Kamera</div><div class="app"><img class="round" src="${p}icon-maskable-512.png" alt="">Libriq</div><div class="app"><i></i>Poruke</div><div class="app"><i></i>Karte</div>
+      <div class="app"><i></i>Glazba</div><div class="app"><i></i>Pošta</div><div class="app"><img src="${p}apple-touch-icon.png" alt="">Libriq</div><div class="app"><i></i>Bilješke</div>
+    </div>
+    <div class="tabs"><span class="tab"><img src="${p}favicon-32.png" alt="">Libriq · voda znanja…</span><span class="tab dark"><img src="${p}favicon-32.png" alt="">Libriq · voda znanja…</span></div>
+    <div class="sizes"><img src="${p}icon-192.png" width="64" height="64" alt=""><img src="${p}icon-192.png" width="40" height="40" alt=""><img src="${p}favicon-32.png" width="24" height="24" alt=""><img src="${p}favicon-32.png" width="16" height="16" alt=""></div>
+  </div>
+</div>
+<span class="pick">Javi: „Uzmi ${v.id.toUpperCase()}”</span></section>`};
+document.getElementById("list").innerHTML=V.map(h).join("");
+</script>
+</body>
+</html>
