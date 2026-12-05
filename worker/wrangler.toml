@@ -8,6 +8,9 @@ MODEL = "claude-haiku-5-5"
 ALLOWED_ORIGINS = "https://mdubravic83.github.io,http://localhost:8788"
 DAILY_LIMIT_PER_IP = "20"
 DAILY_LIMIT_TOTAL = "300"
+# Cijene modela (USD po milijun tokena) za procjenu troška u statistici
+PRICE_IN_PER_MTOK = "0.10"
+PRICE_OUT_PER_MTOK = "0.50"
 
 # Popuni id nakon: npx wrangler kv namespace create USAGE
 [[kv_namespaces]]

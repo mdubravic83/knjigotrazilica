@@ -27,3 +27,13 @@ ista pitanja 6 h iz predmemorije, zahtjevi samo s `mdubravic83.github.io`.
 
 Objava Workera: `cd worker && npx wrangler deploy` (lokalno, nakon `npx wrangler login`).
 Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_KEY`).
+
+## Dodatno
+
+- **Dopitivanje**: nakon odgovora polje „Dopitaj" šalje i zadnja 3 pitanja/odgovora kao kontekst.
+- **Filteri**: vrsta (knjige, članci, zvučne knjige) i jezik (HR/BS/SR, EN, DE).
+- **Dijeljenje**: link oblika `#pitaj=...&vrsta=...&jezik=...` otvara stranicu i odmah postavlja pitanje.
+- **Instalacija na mobitel** (PWA): `manifest.webmanifest`, `sw.js`, ikone `icon-*.png`.
+- **Statistika**: `stats.html` (nije povezana s javnom stranicom) čita `GET /stats` uz
+  administratorski ključ iz `~/.config/knjigotrazilica/admin-key` (tajna `ADMIN_KEY` u Workeru).
+  Bilježe se samo pitanja i brojevi rezultata, bez IP adrese.

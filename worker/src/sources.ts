@@ -13,7 +13,7 @@ export interface Item {
   url: string; // stranica zapisa
   download?: string; // izravna poveznica na datoteku, ako postoji
   format?: string;
-  kind: "book" | "article" | "text";
+  kind: "book" | "article" | "text" | "audio";
 }
 
 export interface SourceResult {
@@ -216,20 +216,63 @@ async function wikisource(q: string, lang: "hr" | "en"): Promise<Item[]> {
   }));
 }
 
+// --- LibriVox (zvučne knjige u javnom dobru) ----------------------------------
+interface LVBook {
+  id: string;
+  title: string;
+  language?: string;
+  url_librivox?: string;
+  url_zip_file?: string;
+  totaltime?: string;
+  authors?: { first_name?: string; last_name?: string }[];
+}
+async function librivox(q: string): Promise<Item[]> {
+  const fields = enc("{id,title,authors,url_librivox,url_zip_file,language,totaltime}");
+  // API traži naslov po početku (^) i autora po točnom prezimenu, pa probamo svaku dužu riječ kao prezime.
+  const words = [...new Set(q.split(/[\s,.;:-]+/).filter((w) => w.length >= 4))].slice(0, 3);
+  const urls = [
+    `https://librivox.org/api/feed/audiobooks/?title=${enc("^" + q)}&format=json&limit=${PER_SOURCE}&fields=${fields}`,
+    ...words.map((w) => `https://librivox.org/api/feed/audiobooks/?author=${enc(w)}&format=json&limit=${PER_SOURCE}&fields=${fields}`),
+  ];
+  const settled = await Promise.allSettled(urls.map(async (u) => ((await (await get(u)).json()) as { books?: LVBook[] }).books ?? []));
+  const books = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const seen = new Set<string>();
+  return books
+    .filter((b) => b.url_librivox && !seen.has(b.id) && seen.add(b.id))
+    .slice(0, PER_SOURCE)
+    .map((b) => ({
+      source: "LibriVox",
+      title: b.title,
+      authors: (b.authors ?? []).map((a) => [a.first_name, a.last_name].filter(Boolean).join(" ")).filter(Boolean),
+      language: b.language,
+      access: "download" as const,
+      url: b.url_librivox!,
+      download: b.url_zip_file,
+      format: `MP3${b.totaltime ? ", " + b.totaltime : ""}`,
+      kind: "audio" as const,
+    }));
+}
+
+export type Wants = "books" | "articles" | "audio" | "any";
+
 export async function searchAll(
   terms: string[],
-  opts: { openAlexKey?: string; wants?: "books" | "articles" | "any" } = {},
+  opts: { openAlexKey?: string; wants?: Wants } = {},
 ): Promise<SourceResult[]> {
-  const jobs: [string, (q: string) => Promise<Item[]>][] = [
-    ["Project Gutenberg", gutenberg],
-    ["Open Library", openLibrary],
-    ["Internet Archive", internetArchive],
-    ["OpenAlex", (q) => openAlex(q, opts.openAlexKey)],
-    ["Wikizvor (hr)", (q) => wikisource(q, "hr")],
-    ["Wikisource (en)", (q) => wikisource(q, "en")],
+  const w = opts.wants ?? "any";
+  const all: [string, (q: string) => Promise<Item[]>, Wants[]][] = [
+    ["Project Gutenberg", gutenberg, ["books", "any"]],
+    // Standard Ebooks blokira zahtjeve s Cloudflareovih IP-ova (403); ostaje kao poveznica na stranici.
+    ["Open Library", openLibrary, ["books", "any"]],
+    ["Internet Archive", internetArchive, ["books", "any"]],
+    ["Wikizvor (hr)", (q) => wikisource(q, "hr"), ["books", "any"]],
+    ["Wikisource (en)", (q) => wikisource(q, "en"), ["books", "any"]],
+    ["OpenAlex", (q) => openAlex(q, opts.openAlexKey), ["articles", "books", "any"]],
+    // arXiv je samo znanost/tehnika; za pitanja o knjigama daje šum.
+    ["arXiv", arxiv, ["articles", "any"]],
+    ["LibriVox", librivox, ["audio", "books", "any"]],
   ];
-  // arXiv je samo znanost/tehnika; za pitanja o knjigama daje šum.
-  if (opts.wants !== "books") jobs.push(["arXiv", arxiv]);
+  const jobs = all.filter(([, , ws]) => ws.includes(w)).map(([n, f]) => [n, f] as [string, (q: string) => Promise<Item[]>]);
   return Promise.all(
     jobs.map(async ([name, fn]): Promise<SourceResult> => {
       const settled = await Promise.allSettled(terms.map((t) => fn(t)));

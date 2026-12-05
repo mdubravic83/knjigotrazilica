@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Knjigotražilica statistika</title>
+<link rel="icon" href="icon-192.png" type="image/png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#17181c,#ecebe6);--muted:light-dark(#5a5c66,#a4a6ae);--card:light-dark(#fbf8ef,#1d1e22);--line:light-dark(#d9d3c2,#34363c);--red:light-dark(#c4122f,#ff5a6e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:32px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 20px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+input{flex:1 1 260px;font:16px system-ui;padding:10px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+button{font:600 15px system-ui;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:24px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+.tile b{display:block;font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile span{color:var(--muted);font-size:14px}
+h2{font-size:20px;margin:28px 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zero{color:var(--red);font-weight:600}
+.muted{color:var(--muted);font-size:14px}
+.err{color:var(--red);font-weight:600}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Statistika</h1>
+  <p class="sub">Knjigotražilica: AI pitanja, procijenjeni trošak i pitanja bez rezultata. Stranica nije povezana s javnom stranicom.</p>
+  <form id="f" autocomplete="off">
+    <input id="key" type="password" placeholder="Administratorski ključ" aria-label="Administratorski ključ">
+    <button type="submit">Prikaži</button>
+    <button type="button" class="ghost" id="forget">Zaboravi ključ</button>
+  </form>
+  <div id="out"><p class="muted">Upiši ključ iz datoteke <code>~/.config/knjigotrazilica/admin-key</code>. Ključ se pamti samo u ovom pregledniku.</p></div>
+</div>
+<script>
+{
+const API="https://knjigotrazilica.knjigotrazilica-worker.workers.dev";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const usd=n=>"$"+n.toFixed(n<0.1?4:2);
+const fmt=n=>n.toLocaleString("hr-HR");
+async function load(){
+  const key=$("#key").value.trim(); if(!key)return;
+  $("#out").innerHTML='<p class="muted">Učitavam…</p>';
+  try{
+    const r=await fetch(API+"/stats",{headers:{Authorization:"Bearer "+key}});
+    const d=await r.json();
+    if(!r.ok){$("#out").innerHTML=`<p class="err">${esc(d.error||"Greška "+r.status)}</p>`;return}
+    store.set("kt-admin",key); render(d);
+  }catch(e){$("#out").innerHTML='<p class="err">Ne mogu dohvatiti statistiku.</p>'}
+}
+function render(d){
+  const now=new Date(); const pad=n=>String(n).padStart(2,"0");
+  const todayStr=`${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}-${pad(now.getUTCDate())}`;
+  const today=d.days.find(x=>x.day===todayStr)||{questions:0,cached:0,costUsd:0};
+  const sum=(k)=>d.days.reduce((a,x)=>a+x[k],0);
+  const recent=d.days.flatMap(x=>x.recent.map(r=>({...r,day:x.day})));
+  const zero=recent.filter(r=>r.dl===0);
+  let h=`<div class="tiles">
+    <div class="tile"><b>${fmt(today.questions)}</b><span>pitanja danas (limit ${fmt(d.limits.total)})</span></div>
+    <div class="tile"><b>${fmt(sum("questions"))}</b><span>pitanja u 31 dan</span></div>
+    <div class="tile"><b>${fmt(sum("cached"))}</b><span>odgovora iz predmemorije</span></div>
+    <div class="tile"><b>${usd(sum("costUsd"))}</b><span>procijenjeni trošak, 31 dan</span></div>
+  </div>
+  <p class="muted">Model: ${esc(d.model)} · limit po osobi: ${fmt(d.limits.perIp)} pitanja dnevno. Trošak je procjena iz broja tokena; točan iznos je u Anthropic Consoleu.</p>
+  <h2>Po danima</h2>
+  <div class="scroll"><table><thead><tr><th>Dan</th><th>Pitanja</th><th>Predmem.</th><th>Tokeni</th><th>Trošak</th></tr></thead><tbody>
+  ${d.days.map(x=>`<tr><td>${esc(x.day)}</td><td class="n">${fmt(x.questions)}</td><td class="n">${fmt(x.cached)}</td><td class="n">${fmt(x.tokensIn+x.tokensOut)}</td><td class="n">${usd(x.costUsd)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Još nema pitanja.</td></tr>'}
+  </tbody></table></div>
+  <h2>Pitanja bez ičega za preuzimanje (${zero.length})</h2>
+  <p class="muted">Ovdje se vidi gdje izvora nedostaje ili gdje ljudi traže zaštićena djela.</p>
+  ${zero.length?`<ul>${zero.map(r=>`<li>${esc(r.q)} <span class="muted">· ${esc(r.day)} ${esc(r.t)} UTC · ${fmt(r.total)} zapisa</span></li>`).join("")}</ul>`:'<p class="muted">Nema.</p>'}
+  <h2>Zadnja pitanja (7 dana)</h2>
+  <div class="scroll"><table><thead><tr><th>Kad (UTC)</th><th>Pitanje</th><th>Za preuzimanje</th><th>Ukupno</th></tr></thead><tbody>
+  ${recent.map(r=>`<tr><td>${esc(r.day.slice(5))} ${esc(r.t)}</td><td>${r.followup?'<span class="muted">↳ </span>':""}${esc(r.q)}</td><td class="n ${r.dl===0?"zero":""}">${fmt(r.dl)}</td><td class="n">${fmt(r.total)}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">Još nema pitanja.</td></tr>'}
+  </tbody></table></div>`;
+  $("#out").innerHTML=h;
+}
+$("#f").addEventListener("submit",e=>{e.preventDefault();load()});
+$("#forget").addEventListener("click",()=>{store.del("kt-admin");$("#key").value="";$("#out").innerHTML='<p class="muted">Ključ je zaboravljen u ovom pregledniku.</p>'});
+const saved=store.get("kt-admin"); if(saved){$("#key").value=saved;load()}
+}
+</script>
+</body>
+</html>

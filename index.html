@@ -6,6 +6,11 @@
 <meta name="description" content="Jedna tražilica za legalne, besplatne i otvorene izvore knjiga, članaka i dokumenata te knjižnične kataloge u Hrvatskoj, BiH i regiji.">
 <meta name="color-scheme" content="light dark">
 <title>Knjigotražilica</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c4122f">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Knjige">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -64,6 +69,21 @@ footer p{max-width:72ch;margin:0 0 8px}
 #askQ{flex:1 1 320px;font:400 17px/1.4 "Public Sans",sans-serif;padding:12px 14px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical;min-height:56px}
 .ask button{background:var(--red);border-color:var(--red);color:#fff}
 .ask .hint{font-size:14px;opacity:.8;margin:12px 0 0}
+.prefs{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:15px}
+.prefs label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin:0;font-family:"Public Sans",sans-serif}
+.prefs select{font:16px "Public Sans",sans-serif;padding:8px 10px;border-radius:4px;border:0;background:var(--bg);color:var(--ink);min-height:40px}
+.install{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.install button{min-height:40px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.turn{margin-top:18px}
+.turn .you{font-weight:700;font-size:17px;margin:0 0 8px}
+.turn .you::before{content:"Pitanje: ";color:var(--muted);font-weight:600}
+.turn.old .answer,.turn.old .picks,.turn.old .libs,.turn.old .more,.turn.old .status{opacity:.75}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{min-height:40px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.actions input{flex:1 1 260px;font:16px "Public Sans",sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.followup{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding:14px;border:1px dashed var(--line);border-radius:6px}
+.followup input{flex:1 1 260px;font:16px "Public Sans",sans-serif;padding:10px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+.followup .ghost{background:transparent;color:var(--ink)}
 h2.sub{font-size:22px;margin:40px 0 12px}
 #askOut{margin-top:16px}
 .answer{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:4px;padding:16px 18px;white-space:pre-wrap}
@@ -104,8 +124,16 @@ h2.sub{font-size:22px;margin:40px 0 12px}
         <textarea id="askQ" rows="2" maxlength="400" placeholder="npr. Treba mi nešto besplatno od Varoufakisa o ekonomiji, po mogućnosti na hrvatskom"></textarea>
         <button type="submit" id="askBtn">Pretraži sve izvore</button>
       </div>
-      <p class="hint">Pretražuje Gutenberg, Open Library, Internet Archive, OpenAlex, arXiv i Wikizvor. Odgovor složi AI (Claude) i može pogriješiti, zato provjeri poveznice.</p>
+      <div class="prefs">
+        <label for="fKind">Vrsta <select id="fKind"><option value="any">Sve</option><option value="books">Knjige</option><option value="articles">Članci i radovi</option><option value="audio">Zvučne knjige</option></select></label>
+        <label for="fLang">Jezik <select id="fLang"><option value="any">Bilo koji</option><option value="hr">Hrvatski / bosanski / srpski</option><option value="en">Engleski</option><option value="de">Njemački</option></select></label>
+      </div>
+      <p class="hint">Pretražuje Gutenberg, Open Library, Internet Archive, OpenAlex, arXiv, LibriVox i Wikizvor. Odgovor složi AI (Claude) i može pogriješiti, zato provjeri poveznice.</p>
     </form>
+    <div class="install" id="install" hidden>
+      <button type="button" id="installBtn">Instaliraj na mobitel</button>
+      <span id="installHint"></span>
+    </div>
     <div id="askOut" aria-live="polite"></div>
     <h2 class="sub">Ili otvori pretragu u pojedinoj knjižnici</h2>
     <form class="search" id="form" autocomplete="off">
@@ -128,7 +156,7 @@ h2.sub{font-size:22px;margin:40px 0 12px}
 <footer class="band">
   <div class="wrap">
     <p>Svi izvori su legalni: javno dobro (autori umrli prije više od 70 godina), otvoreni pristup ili posudba kroz knjižnicu. Za novije knjige najbolji je put knjižnica: NSK i BUKINET za Hrvatsku, COBISS+ za BiH i regiju, a WorldCat za ostatak svijeta. Mnoge gradske knjižnice nude i besplatnu posudbu e-knjiga uz članstvo.</p>
-    <p>Pretraga se otvara na stranici izvora. Ova stranica ništa ne preuzima i ne sprema osim zadnjih pretraga u tvom pregledniku.</p>
+    <p>Obične pretrage otvaraju se na stranici izvora. Pitanja postavljena AI pomoćniku bilježe se anonimno (bez IP adrese i imena) da bismo vidjeli što ljudi traže i gdje izvora nedostaje. Zadnje pretrage i filteri pamte se samo u tvom pregledniku.</p>
   </div>
 </footer>
 
@@ -240,38 +268,94 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=u=>typeof u==="string"&&/^https:\/\//.test(u)?u:null;
 const ACCESS={download:"Besplatno preuzimanje",read_online:"Čitanje online",borrow:"Digitalna posudba",catalog:"Samo zapis u katalogu"};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 if(!API){$("#askForm").hidden=true}
+
+// --- filteri (pamte se u pregledniku) ---
+for(const id of ["fKind","fLang"]){const v=store.get("kt-"+id);if(v&&[...$("#"+id).options].some(o=>o.value===v))$("#"+id).value=v;$("#"+id).addEventListener("change",e=>store.set("kt-"+id,e.target.value))}
+const prefs=()=>({kind:$("#fKind").value,lang:$("#fLang").value});
+
+// --- razgovor ---
+let thread=[]; // {q, data|null, error|null}
 function card(it){
-  const meta=[it.authors&&it.authors.join(", "),it.year,it.source].filter(Boolean).map(esc).join(" · ");
+  const meta=[it.authors&&it.authors.join(", "),it.year,it.language,it.source].filter(Boolean).map(esc).join(" · ");
   const dl=safe(it.download),pg=safe(it.url);
-  return `<article class="pick"><span><span class="badge ${it.access==="download"?"download":""}">${esc(ACCESS[it.access]||it.access)}</span>${it.format?` <span class="badge">${esc(it.format)}</span>`:""}</span>
+  const kind=it.kind==="audio"?`<span class="badge">Zvučna knjiga</span> `:"";
+  return `<article class="pick"><span>${kind}<span class="badge ${it.access==="download"?"download":""}">${esc(ACCESS[it.access]||it.access)}</span>${it.format?` <span class="badge">${esc(it.format)}</span>`:""}</span>
   <h4>${esc(it.title)}</h4><div class="meta">${meta}</div>${it.reason?`<p class="why">${esc(it.reason)}</p>`:""}
-  <div class="links">${dl?`<a class="dl" href="${esc(dl)}" target="_blank" rel="noopener noreferrer">⤓ Preuzmi</a>`:""}${pg?`<a href="${esc(pg)}" target="_blank" rel="noopener noreferrer">Otvori zapis ↗</a>`:""}</div></article>`;
+  <div class="links">${dl?`<a class="dl" href="${esc(dl)}" target="_blank" rel="noopener noreferrer">⤓ Preuzmi${it.kind==="audio"?" MP3":""}</a>`:""}${pg?`<a href="${esc(pg)}" target="_blank" rel="noopener noreferrer">Otvori zapis ↗</a>`:""}</div></article>`;
 }
-function render(d){
-  const out=$("#askOut");
+function body(d){
   let h=`<div class="answer">${esc(d.answer)}<div class="terms">Pretraženo: ${(d.terms||[]).map(esc).join(", ")}${d.cached?" · iz predmemorije":""}</div></div>`;
   if(d.picks&&d.picks.length)h+=`<div class="picks">${d.picks.map(card).join("")}</div>`;
   if(d.libraries&&d.libraries.length)h+=`<div class="libs"><strong>Posudi u knjižnici:</strong><br>${d.libraries.map(l=>safe(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`:"").join("")}</div>`;
   if(d.others&&d.others.length)h+=`<details class="more"><summary>Ostali rezultati (${d.others.length})</summary><ul>${d.others.map(o=>{const u=safe(o.download)||safe(o.url);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(o.title)}</a>`:esc(o.title)} <span class="meta">· ${esc(o.source)} · ${esc(ACCESS[o.access]||o.access)}</span></li>`}).join("")}</ul></details>`;
   if(d.sources)h+=`<div class="status">Izvori: ${d.sources.map(s=>esc(s.source)+" "+(s.error?"(nedostupan)":s.count)).join(" · ")}</div>`;
-  out.innerHTML=h;
+  return h;
 }
-$("#askForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const q=$("#askQ").value.trim();
-  if(q.length<2){$("#askQ").focus();return}
-  const btn=$("#askBtn");btn.disabled=true;
-  $("#askOut").innerHTML=`<p><span class="spin"></span>Pretražujem izvore i slažem odgovor… (obično 5–15 s)</p>`;
+function render(){
+  const last=thread.length-1;
+  let h=thread.map((t,i)=>`<section class="turn ${i<last?"old":""}"><p class="you">${esc(t.q)}</p>${
+    t.error?`<p class="err">${esc(t.error)}</p>`:t.data?body(t.data):`<p><span class="spin"></span>Pretražujem izvore i slažem odgovor… (obično 5–15 s)</p>`}</section>`).join("");
+  const done=thread.length&&thread[last].data;
+  if(done)h+=`<div class="actions"><button type="button" id="shareBtn">Podijeli ovu pretragu</button><span id="shareMsg" class="meta"></span></div>
+  <form class="followup" id="fuForm" autocomplete="off"><input id="fuQ" maxlength="400" placeholder="Dopitaj, npr. a ima li na hrvatskom? samo zvučne knjige?" aria-label="Dopitaj"><button type="submit">Dopitaj</button><button type="button" class="ghost" id="newBtn">Novo pitanje</button></form>`;
+  $("#askOut").innerHTML=h;
+}
+let busy=false;
+async function ask(q,follow){
+  if(busy)return;busy=true;$("#askBtn").disabled=true;
+  if(!follow)thread=[];
+  const history=follow?thread.filter(t=>t.data).slice(-3).map(t=>({q:t.q,answer:t.data.answer,terms:t.data.terms})):[];
+  const turn={q,data:null,error:null};thread.push(turn);render();
   try{
-    const r=await fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    const r=await fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,history,prefs:prefs()})});
     const d=await r.json().catch(()=>({error:"Neispravan odgovor poslužitelja."}));
-    if(!r.ok||d.error){$("#askOut").innerHTML=`<p class="err">${esc(d.error||"Greška "+r.status)}</p>`}
-    else render(d);
-  }catch(err){$("#askOut").innerHTML=`<p class="err">Ne mogu dohvatiti odgovor. Provjeri vezu i pokušaj ponovo.</p>`}
-  finally{btn.disabled=false}
-});
+    if(!r.ok||d.error)turn.error=d.error||"Greška "+r.status;else turn.data=d;
+  }catch(err){turn.error="Ne mogu dohvatiti odgovor. Provjeri vezu i pokušaj ponovo."}
+  finally{busy=false;$("#askBtn").disabled=false}
+  render();
+  const sec=$("#askOut").querySelectorAll(".turn");if(follow&&sec.length)sec[sec.length-1].scrollIntoView({block:"start",behavior:"smooth"});
+}
+$("#askForm").addEventListener("submit",e=>{e.preventDefault();const q=$("#askQ").value.trim();if(q.length<2){$("#askQ").focus();return}ask(q,false)});
 $("#askQ").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#askForm").requestSubmit()}});
+document.addEventListener("submit",e=>{if(e.target.id!=="fuForm")return;e.preventDefault();const q=$("#fuQ").value.trim();if(q.length>=2)ask(q,true)});
+
+// --- dijeljenje: link otvara stranicu i odmah postavlja isto pitanje s istim filterima ---
+function shareUrl(){
+  const p=new URLSearchParams({pitaj:thread[0].q});const f=prefs();
+  if(f.kind!=="any")p.set("vrsta",f.kind);if(f.lang!=="any")p.set("jezik",f.lang);
+  return location.origin+location.pathname+"#"+p.toString();
+}
+document.addEventListener("click",async e=>{
+  if(e.target.id==="newBtn"){thread=[];$("#askOut").innerHTML="";$("#askQ").value="";$("#askQ").focus();return}
+  if(e.target.id!=="shareBtn")return;
+  const url=shareUrl(),msg=$("#shareMsg");
+  if(navigator.share){try{await navigator.share({title:"Knjigotražilica",text:thread[0].q,url});return}catch(err){if(err&&err.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);msg.textContent="Link je kopiran."}
+  catch(err){msg.innerHTML=`<input readonly value="${esc(url)}" aria-label="Link za dijeljenje" onclick="this.select()">`}
+});
+function fromHash(){
+  if(!location.hash.startsWith("#pitaj="))return;
+  const p=new URLSearchParams(location.hash.slice(1));const q=(p.get("pitaj")||"").slice(0,400).trim();
+  if(q.length<2)return;
+  const k=p.get("vrsta"),l=p.get("jezik");
+  if(k&&[...$("#fKind").options].some(o=>o.value===k))$("#fKind").value=k;
+  if(l&&[...$("#fLang").options].some(o=>o.value===l))$("#fLang").value=l;
+  $("#askQ").value=q;ask(q,false);
+  $("#askForm").scrollIntoView({block:"start"});
+}
+window.addEventListener("hashchange",fromHash);
+if(API)fromHash();
+
+// --- instalacija na mobitel (PWA) ---
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+let deferred=null;
+const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#install").hidden=false;$("#installBtn").hidden=false;$("#installHint").textContent=""});
+$("#installBtn").addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$("#install").hidden=true});
+window.addEventListener("appinstalled",()=>{$("#install").hidden=true});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent)){$("#install").hidden=false;$("#installBtn").hidden=true;$("#installHint").textContent="Na iPhoneu: dodirni Podijeli (kvadrat sa strelicom) pa „Dodaj na početni zaslon”."}
 }
 </script>
 </body>
