@@ -7,6 +7,7 @@ interface Env {
   OPENALEX_API_KEY?: string;
   ADMIN_KEY?: string; // potpisivanje sesija + izravan pristup /stats
   ADMIN_PASSWORD?: string; // lozinka za admin prijavu
+  ADMIN_EMAIL?: string; // korisničko ime (email) za admin prijavu — tajna, ne u javnom repou
   MODEL: string;
   ALLOWED_ORIGINS: string; // zarezom odvojeno
   DAILY_LIMIT_PER_IP: string;
@@ -63,22 +64,28 @@ async function isAdmin(req: Request, env: Env) {
 }
 
 async function handleLogin(req: Request, env: Env, h: Record<string, string>) {
-  if (!env.ADMIN_PASSWORD || !env.ADMIN_KEY) return json({ error: "Admin prijava nije podešena." }, 503, h);
+  if (!env.ADMIN_PASSWORD || !env.ADMIN_KEY || !env.ADMIN_EMAIL) return json({ error: "Admin prijava nije podešena." }, 503, h);
   const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
   const { success } = await env.BURST.limit({ key: `login:${ip}` });
   if (!success) return json({ error: "Previše pokušaja. Pričekaj minutu." }, 429, h);
   const failKey = `loginfail:${today()}:${ip}`;
   const fails = Number((await env.USAGE.get(failKey)) ?? 0);
   if (fails >= MAX_LOGIN_FAILS) return json({ error: "Previše neuspjelih prijava danas. Pokušaj sutra." }, 429, h);
+  let email = "";
   let password = "";
   try {
-    password = String(((await req.json()) as { password?: unknown }).password ?? "");
+    const b = (await req.json()) as { email?: unknown; password?: unknown };
+    email = String(b.email ?? "").trim().toLowerCase();
+    password = String(b.password ?? "");
   } catch {
     /* prazno */
   }
-  if (!safeEqual(password, env.ADMIN_PASSWORD)) {
+  // Obje provjere uvijek se izvrše (bez kratkog spoja), a poruka ne otkriva što je bilo krivo.
+  const emailOk = safeEqual(email, env.ADMIN_EMAIL.trim().toLowerCase());
+  const passOk = safeEqual(password, env.ADMIN_PASSWORD);
+  if (!(emailOk && passOk)) {
     await env.USAGE.put(failKey, String(fails + 1), { expirationTtl: 60 * 60 * 48 });
-    return json({ error: "Pogrešna lozinka." }, 401, h);
+    return json({ error: "Pogrešan email ili lozinka." }, 401, h);
   }
   return json({ token: await makeSession(env), days: SESSION_DAYS }, 200, { ...h, "Cache-Control": "no-store" });
 }

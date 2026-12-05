@@ -69,7 +69,9 @@ ul.q li{margin:6px 0}
 <main class="band"><div class="wrap">
   <form class="login" id="loginForm" hidden>
     <h2>Prijava</h2>
-    <p>Lozinka koju si postavio u Workeru (<code>ADMIN_PASSWORD</code>). Prijava vrijedi 30 dana na ovom uređaju.</p>
+    <p>Prijava vrijedi 30 dana na ovom uređaju.</p>
+    <label for="em">Email</label>
+    <input id="em" type="email" autocomplete="username" inputmode="email" required>
     <label for="pw">Lozinka</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <button type="submit" id="loginBtn">Prijavi se</button>
@@ -91,13 +93,13 @@ const utcDay=d=>d.toISOString().slice(0,10);
 function showLogin(msg){
   $("#dash").hidden=true;$("#logout").hidden=true;$("#loginForm").hidden=false;
   const e=$("#loginErr");e.hidden=!msg;e.textContent=msg||"";
-  $("#pw").focus();
+  ($("#em").value?$("#pw"):$("#em")).focus();
 }
 $("#loginForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const btn=$("#loginBtn");btn.disabled=true;
   try{
-    const r=await fetch(API+"/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
+    const r=await fetch(API+"/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#em").value,password:$("#pw").value})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.token){showLogin(d.error||"Prijava nije uspjela.");return}
     store.set("kt-admin-session",d.token);store.del("kt-admin");$("#pw").value="";
