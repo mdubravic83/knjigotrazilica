@@ -1,0 +1,78 @@
+name: Deploy Worker (AI pretraga)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/deploy-worker.yml"]
+
+concurrency: deploy-worker
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.c.outputs.ready }}
+    steps:
+      - id: c
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AK: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$CF" ] && [ -n "$AK" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::Nedostaju tajne CLOUDFLARE_API_TOKEN i/ili ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions)."; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+      - name: KV prostor za dnevne brojače (napravi ako ne postoji)
+        run: |
+          ID=$(npx wrangler kv namespace list 2>/dev/null | jq -r '.[] | select(.title | test("USAGE$")) | .id' | head -1)
+          if [ -z "$ID" ]; then
+            OUT=$(npx wrangler kv namespace create USAGE 2>&1); echo "$OUT"
+            ID=$(echo "$OUT" | grep -oE '[0-9a-f]{32}' | head -1)
+          fi
+          [ -n "$ID" ] || { echo "::error::KV id nije pronađen"; exit 1; }
+          sed -i "s/REPLACE_WITH_KV_ID/$ID/" wrangler.toml
+          echo "KV: $ID"
+
+      - name: Objava
+        id: deploy
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Anthropic ključ kao tajna Workera
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+
+      - name: OpenAlex ključ (neobavezno)
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        if: env.OPENALEX_API_KEY != ''
+        run: printf '%s' "$OPENALEX_API_KEY" | npx wrangler secret put OPENALEX_API_KEY
+
+      - name: Provjera
+        run: |
+          URL="${{ steps.deploy.outputs.url }}"
+          echo "Worker URL: $URL" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -fsS "$URL/health"

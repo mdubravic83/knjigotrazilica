@@ -1,0 +1,264 @@
+// Pretraga legalnih izvora. Svaki izvor vraća normalizirane zapise; greška ili
+// timeout jednog izvora ne ruši ostale (vraća prazan niz + oznaku greške).
+
+export type Access = "download" | "read_online" | "borrow" | "catalog";
+
+export interface Item {
+  source: string;
+  title: string;
+  authors: string[];
+  year?: number;
+  language?: string;
+  access: Access;
+  url: string; // stranica zapisa
+  download?: string; // izravna poveznica na datoteku, ako postoji
+  format?: string;
+  kind: "book" | "article" | "text";
+}
+
+export interface SourceResult {
+  source: string;
+  items: Item[];
+  error?: string;
+}
+
+const UA = "knjigotrazilica/1.0 (+https://mdubravic83.github.io/knjigotrazilica/)";
+const PER_SOURCE = 5;
+
+async function get(url: string, timeoutMs = 9000): Promise<Response> {
+  const res = await fetch(url, {
+    headers: { "User-Agent": UA, Accept: "application/json, application/atom+xml, */*" },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+}
+
+const decode = (s: string) =>
+  s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const tag = (xml: string, name: string) => {
+  const m = xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`));
+  return m ? decode(m[1]) : "";
+};
+
+const enc = encodeURIComponent;
+
+// --- Project Gutenberg (OPDS) ---------------------------------------------
+async function gutenberg(q: string): Promise<Item[]> {
+  const xml = await (await get(`https://www.gutenberg.org/ebooks/search.opds/?query=${enc(q)}`)).text();
+  const out: Item[] = [];
+  for (const entry of xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []) {
+    const id = entry.match(/<id>https:\/\/www\.gutenberg\.org\/ebooks\/(\d+)\.opds<\/id>/)?.[1];
+    if (!id) continue;
+    out.push({
+      source: "Project Gutenberg",
+      title: tag(entry, "title"),
+      authors: [tag(entry, "content")].filter(Boolean),
+      access: "download",
+      url: `https://www.gutenberg.org/ebooks/${id}`,
+      download: `https://www.gutenberg.org/ebooks/${id}.epub3.images`,
+      format: "EPUB, Kindle, HTML, TXT",
+      kind: "book",
+    });
+    if (out.length >= PER_SOURCE) break;
+  }
+  return out;
+}
+
+// --- Open Library -----------------------------------------------------------
+interface OLDoc {
+  key: string;
+  title: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  ebook_access?: string;
+  ia?: string[];
+  language?: string[];
+}
+async function openLibrary(q: string): Promise<Item[]> {
+  const fields = "key,title,author_name,first_publish_year,ebook_access,ia,language";
+  const data = (await (
+    await get(`https://openlibrary.org/search.json?q=${enc(q)}&limit=${PER_SOURCE + 3}&fields=${fields}`)
+  ).json()) as { docs?: OLDoc[] };
+  return (data.docs ?? []).slice(0, PER_SOURCE + 3).map((d): Item => {
+    const ia = d.ia?.[0];
+    const access: Access =
+      d.ebook_access === "public" ? "download" : d.ebook_access === "borrowable" ? "borrow" : "catalog";
+    return {
+      source: "Open Library",
+      title: d.title,
+      authors: d.author_name?.slice(0, 3) ?? [],
+      year: d.first_publish_year,
+      language: d.language?.slice(0, 3).join(", "),
+      access,
+      url: `https://openlibrary.org${d.key}`,
+      download: access === "download" && ia ? `https://archive.org/details/${ia}` : undefined,
+      format: access === "download" ? "PDF, EPUB" : undefined,
+      kind: "book",
+    };
+  });
+}
+
+// --- Internet Archive (samo slobodni tekstovi, bez zbirki za posudbu) -------
+interface IADoc {
+  identifier: string;
+  title?: string | string[];
+  creator?: string | string[];
+  year?: string | number;
+  language?: string | string[];
+}
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+async function internetArchive(q: string): Promise<Item[]> {
+  const query = `(${q}) AND mediatype:texts AND NOT collection:inlibrary AND NOT collection:printdisabled`;
+  const fl = ["identifier", "title", "creator", "year", "language"].map((f) => `fl[]=${f}`).join("&");
+  const data = (await (
+    await get(`https://archive.org/advancedsearch.php?q=${enc(query)}&${fl}&rows=${PER_SOURCE}&output=json`)
+  ).json()) as { response?: { docs?: IADoc[] } };
+  return (data.response?.docs ?? []).map((d) => ({
+    source: "Internet Archive",
+    title: first(d.title) ?? d.identifier,
+    authors: [first(d.creator)].filter((x): x is string => !!x),
+    year: d.year ? Number(d.year) || undefined : undefined,
+    language: first(d.language),
+    access: "download" as const,
+    url: `https://archive.org/details/${d.identifier}`,
+    format: "PDF, EPUB, TXT",
+    kind: "text" as const,
+  }));
+}
+
+// --- OpenAlex (članci i knjige u otvorenom pristupu) ------------------------
+interface OAWork {
+  id: string;
+  display_name: string;
+  publication_year?: number;
+  type?: string;
+  language?: string;
+  authorships?: { author?: { display_name?: string } }[];
+  best_oa_location?: { pdf_url?: string | null; landing_page_url?: string | null } | null;
+  open_access?: { oa_url?: string | null };
+}
+async function openAlex(q: string, apiKey?: string): Promise<Item[]> {
+  const select = "id,display_name,publication_year,type,language,authorships,best_oa_location,open_access";
+  const key = apiKey ? `&api_key=${enc(apiKey)}` : "";
+  const data = (await (
+    await get(
+      `https://api.openalex.org/works?search=${enc(q)}&filter=is_oa:true&per-page=${PER_SOURCE}&select=${select}${key}`,
+    )
+  ).json()) as { results?: OAWork[] };
+  return (data.results ?? []).map((w) => {
+    const pdf = w.best_oa_location?.pdf_url ?? undefined;
+    const landing = w.best_oa_location?.landing_page_url ?? w.open_access?.oa_url ?? w.id;
+    return {
+      source: "OpenAlex (otvoreni pristup)",
+      title: w.display_name,
+      authors: (w.authorships ?? []).slice(0, 3).map((a) => a.author?.display_name ?? "").filter(Boolean),
+      year: w.publication_year,
+      language: w.language,
+      access: pdf ? ("download" as const) : ("read_online" as const),
+      url: landing,
+      download: pdf,
+      format: pdf ? "PDF" : undefined,
+      kind: w.type === "book" || w.type === "book-chapter" ? ("book" as const) : ("article" as const),
+    };
+  });
+}
+
+// --- arXiv ------------------------------------------------------------------
+async function arxiv(q: string): Promise<Item[]> {
+  const xml = await (
+    await get(`https://export.arxiv.org/api/query?search_query=all:${enc(q.includes(" ") ? `"${q}"` : q)}&max_results=${PER_SOURCE}`)
+  ).text();
+  return (xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []).map((e) => {
+    const abs = tag(e, "id").replace(/^http:/, "https:");
+    return {
+      source: "arXiv",
+      title: tag(e, "title"),
+      authors: (e.match(/<name>([\s\S]*?)<\/name>/g) ?? []).slice(0, 3).map((n) => decode(n.replace(/<\/?name>/g, ""))),
+      year: Number(tag(e, "published").slice(0, 4)) || undefined,
+      access: "download" as const,
+      url: abs,
+      download: abs.replace("/abs/", "/pdf/"),
+      format: "PDF",
+      kind: "article" as const,
+    };
+  });
+}
+
+// --- Wikizvor / Wikisource ----------------------------------------------------
+async function wikisource(q: string, lang: "hr" | "en"): Promise<Item[]> {
+  const data = (await (
+    await get(
+      `https://${lang}.wikisource.org/w/api.php?action=query&list=search&srsearch=${enc(q)}&srlimit=${PER_SOURCE}&srnamespace=0&format=json`,
+    )
+  ).json()) as { query?: { search?: { title: string }[] } };
+  return (data.query?.search ?? []).map((s) => ({
+    source: lang === "hr" ? "Wikizvor (hr)" : "Wikisource (en)",
+    title: s.title,
+    authors: [],
+    language: lang,
+    access: "download" as const,
+    url: `https://${lang}.wikisource.org/wiki/${enc(s.title.replace(/ /g, "_"))}`,
+    download: `https://ws-export.wmcloud.org/?lang=${lang}&format=epub&page=${enc(s.title)}`,
+    format: "EPUB, PDF",
+    kind: "text" as const,
+  }));
+}
+
+export async function searchAll(
+  terms: string[],
+  opts: { openAlexKey?: string; wants?: "books" | "articles" | "any" } = {},
+): Promise<SourceResult[]> {
+  const jobs: [string, (q: string) => Promise<Item[]>][] = [
+    ["Project Gutenberg", gutenberg],
+    ["Open Library", openLibrary],
+    ["Internet Archive", internetArchive],
+    ["OpenAlex", (q) => openAlex(q, opts.openAlexKey)],
+    ["Wikizvor (hr)", (q) => wikisource(q, "hr")],
+    ["Wikisource (en)", (q) => wikisource(q, "en")],
+  ];
+  // arXiv je samo znanost/tehnika; za pitanja o knjigama daje šum.
+  if (opts.wants !== "books") jobs.push(["arXiv", arxiv]);
+  return Promise.all(
+    jobs.map(async ([name, fn]): Promise<SourceResult> => {
+      const settled = await Promise.allSettled(terms.map((t) => fn(t)));
+      const items: Item[] = [];
+      const seen = new Set<string>();
+      for (const s of settled) {
+        if (s.status !== "fulfilled") continue;
+        for (const it of s.value) {
+          if (!it.title || seen.has(it.url)) continue;
+          seen.add(it.url);
+          items.push(it);
+        }
+      }
+      const failed = settled.every((s) => s.status === "rejected");
+      return {
+        source: name,
+        items: items.slice(0, PER_SOURCE + 2),
+        error: failed ? String((settled[0] as PromiseRejectedResult).reason?.message ?? "greška") : undefined,
+      };
+    }),
+  );
+}
+
+// Poveznice na kataloge knjižnica (nemaju javni API) — za posudbu novijih djela.
+export function libraryLinks(term: string) {
+  const q = enc(term);
+  return [
+    { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${q}` },
+    { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${q}` },
+    { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${q}` },
+    { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${q}` },
+    { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${q}` },
+  ];
+}
