@@ -62,10 +62,17 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.
 #askBtn{background:var(--accent);color:var(--on-accent);border:0;border-radius:12px;min-height:48px;padding:0 20px;white-space:nowrap}
 .prefs{display:flex;flex-wrap:wrap;gap:8px;padding:8px 4px 2px;border-top:1px solid var(--line);margin-top:6px}
 .prefs select,.citysel select{flex:1 1 140px;max-width:240px;font:500 14px "Public Sans",sans-serif;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
-.examples{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
-.examples button{min-height:36px;font:500 14px "Public Sans",sans-serif;border-radius:999px;background:var(--chip);border-color:var(--chip);padding:0 14px}
+/* primjeri pitanja: karusel u jednom retku */
+.examples{display:flex;flex-wrap:nowrap;gap:8px;margin:14px -16px 0;padding:2px 16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent)}
+.examples::-webkit-scrollbar{display:none}
+.examples button{flex:none;scroll-snap-align:start;min-height:38px;font:500 14px "Public Sans",sans-serif;border-radius:999px;background:var(--chip);border-color:var(--chip);padding:0 14px;white-space:nowrap}
 .examples button:hover{border-color:var(--line)}
-.promises{margin:18px auto 0;text-align:center;font-size:14px;color:var(--muted);max-width:60ch}
+.exlabel{font-size:13px;color:var(--muted);margin:14px 0 0;text-align:center}
+/* obećanja: jasno i odmah vidljivo */
+.promises{list-style:none;margin:14px auto 0;padding:0;display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:8px 18px;font-size:14px;font-weight:600}
+.promises li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.promises svg{width:18px;height:18px;flex:none;color:var(--accent)}
 #askForm,.turn{scroll-margin-top:76px}
 .terms-d{margin-top:6px}
 .terms-d summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0}
@@ -111,7 +118,7 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.
 .furow{display:flex;gap:8px}
 .followup input{flex:1 1 auto;font:16px "Public Sans",sans-serif;padding:10px 0;border:0;background:transparent;color:var(--ink);outline:none}
 .followup button{background:var(--accent);color:var(--on-accent);border-color:var(--accent);border-radius:10px}
-body.has-answer .examples,body.has-answer .promises,body.has-answer .lead{display:none}
+body.has-answer .examples,body.has-answer .exlabel,body.has-answer .promises,body.has-answer .lead{display:none}
 body.has-answer .hero{padding-top:20px}
 body.has-answer h1{font-size:clamp(24px,4vw,32px);margin-bottom:14px}
 .iconbtn svg{width:20px;height:20px;display:block}
@@ -189,9 +196,16 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
 @media(max-width:600px){
   .brand span{font-size:18px}
   .install{padding:0 12px;font-size:14px}
-  .askrow{flex-direction:column;align-items:stretch}
-  #askBtn{width:100%}
-  .lead{font-size:16px}
+  .hero{padding-top:18px}
+  h1{font-size:30px;margin-bottom:6px}
+  .lead{font-size:15px;margin-bottom:14px;line-height:1.45}
+  .ask{padding:8px;border-radius:16px}
+  #askQ{font-size:17px;min-height:52px;padding:8px 10px}
+  #askBtn{padding:0 16px;min-height:46px}
+  .prefs{flex-wrap:nowrap;gap:6px;padding:8px 0 0}
+  .prefs select{flex:1 1 0;max-width:none;font-size:13px;padding:6px 6px;min-height:34px}
+  .promises{grid-template-columns:1fr 1fr;justify-content:stretch;gap:8px;font-size:13px}
+  .promises li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;white-space:normal;line-height:1.2}
 }
 @media(max-width:460px){
   .install .t{display:none}
@@ -215,20 +229,26 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
 <main class="gut">
   <section class="hero col">
     <h1 data-t="h1">Što želiš čitati?</h1>
-    <p class="lead" data-t="lead">Pitaj svojim riječima. Pomoćnik pretraži digitalne knjižnice i pokaže knjige, članke i zvučne knjige koje se legalno mogu besplatno skinuti ili posuditi.</p>
+    <p class="lead" data-t="lead">Pitaj svojim riječima, a Libriq pronađe knjige, članke i zvučne knjige koje možeš legalno i besplatno čitati ili posuditi.</p>
     <form class="ask" id="askForm" autocomplete="off">
       <div class="askrow">
-        <textarea id="askQ" rows="2" maxlength="400" data-ta="ask.aria" data-tp="ask.ph" aria-label="Tvoje pitanje" placeholder="npr. Zvučna knjiga s Grimmovim bajkama za djecu"></textarea>
+        <textarea id="askQ" rows="2" maxlength="400" data-ta="ask.aria" data-tp="ask.ph" aria-label="Tvoje pitanje" placeholder="npr. Grimmove bajke kao zvučna knjiga"></textarea>
         <button type="submit" id="askBtn" data-t="ask.btn">Pitaj</button>
       </div>
       <div class="prefs">
         <select id="fKind" data-ta="kind.aria"><option value="any" data-t="kind.any">Sve vrste</option><option value="books" data-t="kind.books">Knjige</option><option value="articles" data-t="kind.articles">Članci i radovi</option><option value="audio" data-t="kind.audio">Zvučne knjige</option></select>
-        <select id="fLang" data-ta="lang.aria"><option value="any" data-t="lang.any">Bilo koji jezik</option><option value="hr" data-t="lang.hr">Hrvatski / bosanski / srpski</option><option value="en" data-t="lang.en">Engleski</option><option value="de" data-t="lang.de">Njemački</option></select>
+        <select id="fLang" data-ta="lang.aria"><option value="any" data-t="lang.any">Svi jezici</option><option value="hr" data-t="lang.hr">Hrvatski / bosanski / srpski</option><option value="en" data-t="lang.en">Engleski</option><option value="de" data-t="lang.de">Njemački</option></select>
         <select id="fCity" class="city-select" data-ta="city.aria"></select>
       </div>
     </form>
+    <ul class="promises" data-ta="promises.aria">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-t="pr.safe">Sigurno i anonimno</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span data-t="pr.free">Potpuno besplatno</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/></svg><span data-t="pr.legal">Samo legalni izvori</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span data-t="pr.ads">Bez reklama i praćenja</span></li>
+    </ul>
+    <p class="exlabel" data-t="ex.label">Probaj npr.:</p>
     <div class="examples" id="aiExamples"></div>
-    <p class="promises" data-t="promises">✓ Potpuno besplatno · ✓ Samo legalni izvori · ✓ Bez reklama · ✓ Anonimno, bez prijave</p>
     <div id="askOut" aria-live="polite"></div>
   </section>
 
@@ -299,12 +319,12 @@ const $=s=>document.querySelector(s);
 const T={hr:{
 "install.btn":"Instaliraj","install.aria":"Instaliraj aplikaciju na mobitel",
 "h1":"Što želiš čitati?",
-"lead":"Pitaj svojim riječima. Pomoćnik pretraži digitalne knjižnice i pokaže knjige, članke i zvučne knjige koje se legalno mogu besplatno skinuti ili posuditi.",
-"ask.aria":"Tvoje pitanje","ask.ph":"npr. Zvučna knjiga s Grimmovim bajkama za djecu","ask.btn":"Pitaj",
+"lead":"Pitaj svojim riječima, a Libriq pronađe knjige, članke i zvučne knjige koje možeš legalno i besplatno čitati ili posuditi.",
+"ask.aria":"Tvoje pitanje","ask.ph":"npr. Grimmove bajke kao zvučna knjiga","ask.btn":"Pitaj",
 "kind.aria":"Vrsta","kind.any":"Sve vrste","kind.books":"Knjige","kind.articles":"Članci i radovi","kind.audio":"Zvučne knjige",
-"lang.aria":"Jezik","lang.any":"Bilo koji jezik","lang.hr":"Hrvatski / bosanski / srpski","lang.en":"Engleski","lang.de":"Njemački",
-"city.aria":"Moj grad","city.none":"Moj grad: nije odabran","city.label":"Moj grad","city.pick":"odaberi","city.mine":"★ tvoj grad",
-"promises":"✓ Potpuno besplatno · ✓ Samo legalni izvori · ✓ Bez reklama · ✓ Anonimno, bez prijave",
+"lang.aria":"Jezik","lang.any":"Svi jezici","lang.hr":"Hrvatski / bosanski / srpski","lang.en":"Engleski","lang.de":"Njemački",
+"city.aria":"Moj grad","city.none":"📍 Moj grad","city.label":"Moj grad","city.pick":"odaberi","city.mine":"★ tvoj grad",
+"promises.aria":"Obećanja","pr.safe":"Sigurno i anonimno","pr.free":"Potpuno besplatno","pr.legal":"Samo legalni izvori","pr.ads":"Bez reklama i praćenja","ex.label":"Probaj npr.:",
 "cat.summary":"Pretraži pojedinačne knjižnice i kataloge","cat.label":"Naslov, autor ili tema","cat.ph":"npr. Na Drini ćuprija, Marulić",
 "cat.submit":"Pripremi pretragu","cat.clear":"Očisti","cat.examples":"Primjeri:",
 "cat.hint":"Strane autore traži po izvornom pravopisu (Varoufakis, ne Varufakis). Novije knjige traži u katalozima knjižnica.",
@@ -359,12 +379,12 @@ const T={hr:{
 },en:{
 "install.btn":"Install","install.aria":"Install the app on your phone",
 "h1":"What would you like to read?",
-"lead":"Ask in your own words. The assistant searches digital libraries and shows books, articles and audiobooks you can legally download or borrow for free.",
-"ask.aria":"Your question","ask.ph":"e.g. Grimm fairy tales audiobook for kids","ask.btn":"Ask",
+"lead":"Ask in your own words and Libriq finds books, articles and audiobooks you can legally read or borrow for free.",
+"ask.aria":"Your question","ask.ph":"e.g. Grimm fairy tales audiobook","ask.btn":"Ask",
 "kind.aria":"Type","kind.any":"All types","kind.books":"Books","kind.articles":"Articles & papers","kind.audio":"Audiobooks",
-"lang.aria":"Language","lang.any":"Any language","lang.hr":"Croatian / Bosnian / Serbian","lang.en":"English","lang.de":"German",
-"city.aria":"My city","city.none":"My city: not set","city.label":"My city","city.pick":"choose","city.mine":"★ your city",
-"promises":"✓ Completely free · ✓ Legal sources only · ✓ No ads · ✓ Anonymous, no sign-up",
+"lang.aria":"Language","lang.any":"All languages","lang.hr":"Croatian / Bosnian / Serbian","lang.en":"English","lang.de":"German",
+"city.aria":"My city","city.none":"📍 My city","city.label":"My city","city.pick":"choose","city.mine":"★ your city",
+"promises.aria":"Promises","pr.safe":"Safe and anonymous","pr.free":"Completely free","pr.legal":"Legal sources only","pr.ads":"No ads, no tracking","ex.label":"Try for example:",
 "cat.summary":"Search individual libraries and catalogues","cat.label":"Title, author or topic","cat.ph":"e.g. The Bridge on the Drina, Marulić",
 "cat.submit":"Prepare search","cat.clear":"Clear","cat.examples":"Examples:",
 "cat.hint":"Search foreign authors in their original spelling (Varoufakis, not Varufakis). Look for newer books in library catalogues.",
@@ -795,10 +815,22 @@ let theme=store.get("kt-theme")||"auto";applyTheme(theme);
 tb.addEventListener("click",()=>{const i=THEMES.findIndex(x=>x[0]===theme);theme=THEMES[(i+1)%THEMES.length][0];store.set("kt-theme",theme);applyTheme(theme)});
 
 // --- primjeri pitanja ---
-const AIEX={hr:["Zvučna knjiga s Grimmovim bajkama za djecu","Nešto besplatno o stoicizmu na hrvatskom","Znanstveni radovi o klimi u Hrvatskoj, PDF","Gdje posuditi Na Drini ćupriju?"],
-  en:["Grimm fairy tales audiobook for kids","Free books about Stoicism","Open-access papers on climate change, PDF","Where can I borrow The Bridge on the Drina?"]};
-const renderEx=()=>{$("#aiExamples").innerHTML=AIEX[KT.lang].map(e=>`<button type="button" data-aiex="${esc(e)}">${esc(e)}</button>`).join("")};
+const AIEX={hr:["Zvučna knjiga s Grimmovim bajkama za djecu","Nešto besplatno o stoicizmu na hrvatskom","Gdje posuditi Na Drini ćupriju?","Uzgoj šipka u Hrvatskoj","Sherlock Holmes na hrvatskom","Znanstveni radovi o klimi, PDF"],
+  en:["Grimm fairy tales audiobook for kids","Free books about Stoicism","Where can I borrow The Bridge on the Drina?","Growing pomegranates","Sherlock Holmes audiobook","Open-access papers on climate, PDF"]};
+const Q={hr:["„","”"],en:["“","”"]};
+const renderEx=()=>{const [o,c]=Q[KT.lang];$("#aiExamples").innerHTML=AIEX[KT.lang].map(e=>`<button type="button" data-aiex="${esc(e)}">${o}${esc(e)}${c}</button>`).join("");$("#aiExamples").scrollLeft=0};
 renderEx();
+// Karusel klizi sam dok ga korisnik ne dotakne; bez animacije ako je smanjeno kretanje.
+{
+  const ex=$("#aiExamples");let stop=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for(const ev of ["pointerdown","touchstart","wheel","focusin"])ex.addEventListener(ev,()=>{stop=true},{passive:true});
+  setInterval(()=>{
+    if(stop||document.hidden||document.body.classList.contains("has-answer")||ex.scrollWidth<=ex.clientWidth+4)return;
+    const items=[...ex.children],next=items.find(b=>b.offsetLeft>ex.scrollLeft+12);
+    const end=ex.scrollLeft+ex.clientWidth>=ex.scrollWidth-4;
+    ex.scrollTo({left:end||!next?0:next.offsetLeft-16,behavior:"smooth"});
+  },3200);
+}
 $("#aiExamples").addEventListener("click",e=>{const b=e.target.closest("[data-aiex]");if(!b)return;$("#askQ").value=b.dataset.aiex;ask(b.dataset.aiex,false)});
 document.addEventListener("kt-lang",()=>{renderEx();applyTheme(theme);render()});
 
