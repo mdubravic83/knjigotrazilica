@@ -170,7 +170,19 @@ function render(d){
     ${recent.slice(0,60).map(r=>`<tr><td class="n">${esc(r.day.slice(8))}.${esc(r.day.slice(5,7))}. ${esc(r.t)}</td><td>${r.followup?'<span class="m">↳ </span>':""}${esc(r.q)}</td><td class="n ${r.dl===0?"zero-dl":""}">${fmt(r.dl)}/${fmt(r.total)}</td></tr>`).join("")||'<tr><td colspan="3" class="m">Još nema pitanja.</td></tr>'}
     </tbody></table></div></div></div>`;
 
-  $("#dash").innerHTML=tiles+chart+health+lists;
+  const report=`<h2 class="sec">Tjedni sažetak e-poštom</h2><p class="note">Stiže ponedjeljkom ujutro na admin email, kad su postavljeni RESEND_API_KEY i REPORT_FROM.</p>
+    <p><button type="button" id="sendReport">Pošalji sažetak sada</button> <span class="m" id="reportMsg"></span></p>`;
+  $("#dash").innerHTML=tiles+chart+health+lists+report;
+  $("#sendReport").addEventListener("click",async e=>{
+    const btn=e.target,msg=$("#reportMsg");btn.disabled=true;msg.textContent="Šaljem…";
+    try{
+      const token=store.get("kt-admin-session")||store.get("kt-admin");
+      const r=await fetch(API+"/admin/report",{method:"POST",headers:{Authorization:"Bearer "+token}});
+      const x=await r.json().catch(()=>({}));
+      msg.textContent=x.sent?"Poslano. Provjeri inbox.":(x.error||"Greška "+r.status);
+    }catch(err){msg.textContent="Ne mogu se spojiti na poslužitelj."}
+    finally{btn.disabled=false}
+  });
 
   // tooltip
   const plot=$("#plot");const tip=document.createElement("div");tip.className="tip";tip.hidden=true;plot.appendChild(tip);

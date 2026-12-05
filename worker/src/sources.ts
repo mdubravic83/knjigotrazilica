@@ -300,15 +300,48 @@ export async function searchAll(
 const zaki = (host: string, q: string) =>
   `https://${host}/pagesResults/rezultati.aspx?searchById=1&sort=0&spid0=1&spv0=${q}&mdid0=0&vzid0=0&currentPage=1`;
 
+// Gradske knjižnice sa ZaKi katalogom (provjereno 2026-12-05) — "Moj grad" na stranici.
+// Isti id-jevi kao CITIES u index.html.
+export const CITY_LIBS: Record<string, { name: string; host: string }> = {
+  zagreb: { name: "Knjižnice grada Zagreba", host: "katalog.kgz.hr" },
+  rijeka: { name: "Gradska knjižnica Rijeka", host: "katalog.gkr.hr" },
+  split: { name: "Gradska knjižnica Marka Marulića Split", host: "katalog.gkmm.hr" },
+  pula: { name: "Gradska knjižnica i čitaonica Pula", host: "katalog.gkc-pula.hr" },
+  "slavonski-brod": { name: "Gradska knjižnica Slavonski Brod", host: "katalog.gksb.hr" },
+  karlovac: { name: "Gradska knjižnica Karlovac", host: "katalog.gkka.hr" },
+  sibenik: { name: "Gradska knjižnica „Juraj Šižgorić” Šibenik", host: "sibenik.zaki.com.hr" },
+  dubrovnik: { name: "Dubrovačke knjižnice", host: "katalog.dkd.hr" },
+  cakovec: { name: "Knjižnica „Nikola Zrinski” Čakovec", host: "katalog.kcc.hr" },
+  pozega: { name: "Gradska knjižnica Požega", host: "katalog.gkpz.hr" },
+  samobor: { name: "Gradska knjižnica Samobor", host: "samobor.zaki.com.hr" },
+  djakovo: { name: "Gradska knjižnica i čitaonica Đakovo", host: "djakovo.zaki.com.hr" },
+  "ivanic-grad": { name: "Gradska knjižnica Ivanić-Grad", host: "ivanic-grad.zaki.com.hr" },
+  krapina: { name: "Gradska knjižnica Krapina", host: "krapina.zaki.com.hr" },
+  kutina: { name: "Knjižnica i čitaonica Kutina", host: "kutina.zaki.com.hr" },
+  novska: { name: "Gradska knjižnica „Ante Jagar” Novska", host: "novska.zaki.com.hr" },
+  opatija: { name: "Gradska knjižnica i čitaonica Opatija", host: "opatija.zaki.com.hr" },
+  rovinj: { name: "Gradska knjižnica Rovinj", host: "rovinj.zaki.com.hr" },
+  umag: { name: "Gradska knjižnica Umag", host: "umag.zaki.com.hr" },
+  porec: { name: "Gradska knjižnica Poreč", host: "porec.zaki.com.hr" },
+  crikvenica: { name: "Gradska knjižnica Crikvenica", host: "crikvenica.zaki.com.hr" },
+  gospic: { name: "Knjižnica Gospić", host: "gospic.zaki.com.hr" },
+  knin: { name: "Narodna knjižnica Knin", host: "knin.zaki.com.hr" },
+  zupanja: { name: "Gradska knjižnica Županja", host: "zupanja.zaki.com.hr" },
+};
+
 // Poveznice na kataloge knjižnica (nemaju javni API) — za posudbu novijih djela.
-export function libraryLinks(term: string) {
+// Knjižnica korisnikova grada (ako ga je odabrao) ide prva i označena je s mine: true.
+export function libraryLinks(term: string, city?: string) {
   const q = enc(term);
+  const mine = city && CITY_LIBS[city] ? [{ name: CITY_LIBS[city].name, url: zaki(CITY_LIBS[city].host, q), mine: true }] : [];
+  const big = ["zagreb", "rijeka", "split"]
+    .filter((c) => c !== city)
+    .map((c) => ({ name: CITY_LIBS[c].name, url: zaki(CITY_LIBS[c].host, q) }));
   return [
+    ...mine,
     { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${q}` },
     { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${q}` },
-    { name: "Knjižnice grada Zagreba", url: zaki("katalog.kgz.hr", q) },
-    { name: "Gradska knjižnica Rijeka", url: zaki("katalog.gkr.hr", q) },
-    { name: "Gradska knjižnica Split", url: zaki("katalog.gkmm.hr", q) },
+    ...big,
     { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${q}` },
     { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${q}` },
     { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${q}` },

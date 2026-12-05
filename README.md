@@ -38,3 +38,12 @@ Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_K
   potpisana s `ADMIN_KEY`), dashboard: pitanja po danima, trošak, zdravlje izvora, pitanja bez rezultata.
   administratorski ključ iz `~/.config/knjigotrazilica/admin-key` (tajna `ADMIN_KEY` u Workeru).
   Bilježe se samo pitanja i brojevi rezultata, bez IP adrese.
+- **Gradske knjižnice**: 26 ZaKi kataloga (Zagreb, Split, Rijeka, Pula, Karlovac, Dubrovnik…) s izravnom
+  pretragom, Osijek i Zadar kao poveznica. „Moj grad" (pamti se u pregledniku) stavlja tu knjižnicu prvu,
+  a AI je nudi uz odgovor. Popis je u `index.html` (`CITIES`) i `worker/src/sources.ts` (`CITY_LIBS`), isti id-jevi.
+- **E-posudba**: dijalog s uputama za ZaKi Book (e-knjige i zvučne e-knjige za članove knjižnica).
+- **Moja polica**: „☆ Spremi" kod rezultata, sprema se samo u pregledniku (`kt-shelf`), može se kopirati kao popis.
+- **English**: gumb EN/HR u zaglavlju; prijevodi su u objektu `T` u `index.html`. Worker vraća poruke greške na engleskom (`ui: "en"`).
+- **Tjedni sažetak**: cron ponedjeljkom 7:00 UTC šalje sažetak na `ADMIN_EMAIL` preko Resenda.
+  Treba `npx wrangler secret put RESEND_API_KEY` i `npx wrangler secret put REPORT_FROM`
+  (npr. `Knjigotražilica <izvjestaj@tvoja-domena.hr>`, domena potvrđena u Resendu). Gumb „Pošalji sažetak sada" je u adminu.

@@ -1,13 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AiRefusal, makeClient, plan, summarize, type Prefs, type Turn, type Usage } from "./ai";
-import { libraryLinks, searchAll, type Item } from "./sources";
+import { CITY_LIBS, libraryLinks, searchAll, type Item } from "./sources";
+import { sendWeekly } from "./report";
 
-interface Env {
+export interface Env {
   ANTHROPIC_API_KEY: string;
   OPENALEX_API_KEY?: string;
   ADMIN_KEY?: string; // potpisivanje sesija + izravan pristup /stats
   ADMIN_PASSWORD?: string; // lozinka za admin prijavu
   ADMIN_EMAIL?: string; // korisničko ime (email) za admin prijavu — tajna, ne u javnom repou
+  RESEND_API_KEY?: string; // tjedni sažetak e-poštom (neobavezno)
+  REPORT_FROM?: string; // pošiljatelj sažetka, npr. "Knjigotražilica <izvjestaj@domena.hr>" (domena potvrđena u Resendu)
   MODEL: string;
   ALLOWED_ORIGINS: string; // zarezom odvojeno
   DAILY_LIMIT_PER_IP: string;
@@ -23,7 +26,7 @@ const MAX_HISTORY = 3;
 const RECENT_KEEP = 200;
 
 // Dnevni zapis statistike (jedan KV ključ po danu → 1 zapis po pitanju; KV free tier = 1000 zapisa/dan).
-interface DayStats {
+export interface DayStats {
   n: number; // pitanja obrađena AI-jem (bez predmemorije)
   cached: number;
   in: number; // input tokeni
@@ -90,6 +93,9 @@ async function handleLogin(req: Request, env: Env, h: Record<string, string>) {
   return json({ token: await makeSession(env), days: SESSION_DAYS }, 200, { ...h, "Cache-Control": "no-store" });
 }
 
+type Ui = "hr" | "en";
+const L = (ui: Ui, hr: string, en: string) => (ui === "en" ? en : hr);
+
 const today = () => new Date().toISOString().slice(0, 10);
 const originOk = (origin: string | null, env: Env) =>
   !!origin && env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).includes(origin);
@@ -122,15 +128,15 @@ async function ipHash(env: Env, req: Request): Promise<string> {
 }
 
 // Limit po korisniku (KV, približno — dovoljno za zaštitu kredita).
-async function checkIp(env: Env, ip: string): Promise<string | null> {
+async function checkIp(env: Env, ip: string, ui: Ui): Promise<string | null> {
   const key = `ip:${today()}:${ip}`;
   const n = Number((await env.USAGE.get(key)) ?? 0);
-  if (n >= Number(env.DAILY_LIMIT_PER_IP)) return "Potrošio si današnja pitanja. Pokušaj sutra ili koristi obične pretrage ispod.";
+  if (n >= Number(env.DAILY_LIMIT_PER_IP)) return L(ui, "Potrošio si današnja pitanja. Pokušaj sutra ili koristi obične pretrage ispod.", "You have used up today's questions. Try again tomorrow or use the catalogue searches below.");
   await env.USAGE.put(key, String(n + 1), { expirationTtl: 60 * 60 * 48 });
   return null;
 }
 
-async function readDay(env: Env, day: string): Promise<DayStats> {
+export async function readDay(env: Env, day: string): Promise<DayStats> {
   return ((await env.USAGE.get(`day:${day}`, "json")) as DayStats | null) ?? { n: 0, cached: 0, in: 0, out: 0, recent: [] };
 }
 
@@ -211,6 +217,11 @@ export default {
       if (!originOk(origin, env)) return json({ error: "Nedozvoljeno podrijetlo zahtjeva" }, 403, h);
       return handleLogin(req, env, h);
     }
+    if (url.pathname === "/admin/report" && req.method === "POST") {
+      if (!(await isAdmin(req, env))) return json({ error: "Prijava je istekla ili nije valjana." }, 401, h);
+      const r = await sendWeekly(env);
+      return json(r, r.sent ? 200 : 400, { ...h, "Cache-Control": "no-store" });
+    }
     if (url.pathname !== "/ask" || req.method !== "POST") return json({ error: "Nije pronađeno" }, 404, h);
     if (!originOk(origin, env)) return json({ error: "Nedozvoljeno podrijetlo zahtjeva" }, 403, h);
 
@@ -220,14 +231,17 @@ export default {
     } catch {
       /* prazno */
     }
+    const ui: Ui = body.ui === "en" ? "en" : "hr";
+    const city = typeof body.city === "string" && Object.hasOwn(CITY_LIBS, body.city) ? body.city : undefined;
     const question = typeof body.question === "string" ? body.question.trim() : "";
-    if (question.length < 2) return json({ error: "Upiši pitanje." }, 400, h);
-    if (question.length > MAX_QUESTION) return json({ error: `Pitanje je predugo (najviše ${MAX_QUESTION} znakova).` }, 400, h);
+    if (question.length < 2) return json({ error: L(ui, "Upiši pitanje.", "Type a question.") }, 400, h);
+    if (question.length > MAX_QUESTION)
+      return json({ error: L(ui, `Pitanje je predugo (najviše ${MAX_QUESTION} znakova).`, `The question is too long (max ${MAX_QUESTION} characters).`) }, 400, h);
     const history = parseHistory(body.history);
     const prefs = parsePrefs(body.prefs);
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify([question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs]);
+    const norm = JSON.stringify([question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);
@@ -240,11 +254,11 @@ export default {
 
     const ip = await ipHash(env, req);
     const { success } = await env.BURST.limit({ key: ip });
-    if (!success) return json({ error: "Previše pitanja zaredom. Pričekaj minutu." }, 429, h);
+    if (!success) return json({ error: L(ui, "Previše pitanja zaredom. Pričekaj minutu.", "Too many questions in a row. Wait a minute.") }, 429, h);
     if ((await readDay(env, today())).n >= Number(env.DAILY_LIMIT_TOTAL)) {
-      return json({ error: "Dnevni limit pitanja za cijelu stranicu je potrošen. Pokušaj sutra." }, 429, h);
+      return json({ error: L(ui, "Dnevni limit pitanja za cijelu stranicu je potrošen. Pokušaj sutra.", "The daily question limit for the whole site has been reached. Try again tomorrow.") }, 429, h);
     }
-    const ipMsg = await checkIp(env, ip);
+    const ipMsg = await checkIp(env, ip, ui);
     if (ipMsg) return json({ error: ipMsg }, 429, h);
 
     const usage: Usage = { input: 0, output: 0 };
@@ -268,7 +282,7 @@ export default {
         terms: p.search_terms,
         picks: a.picks.map((pk) => ({ ...items[pk.id], reason: pk.reason })),
         others: items.filter((_, i) => !a.picks.some((pk) => pk.id === i)).slice(0, 20),
-        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(p.search_terms[0]) : [],
+        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(p.search_terms[0], city) : [],
         sources: results.map((r) => ({ source: r.source, count: r.items.length, error: r.error })),
       };
       ctx.waitUntil(
@@ -298,18 +312,27 @@ export default {
       return json(payload, 200, h);
     } catch (err) {
       if (usage.input) ctx.waitUntil(recordDay(env, (d) => { d.in += usage.input; d.out += usage.output; }).catch(() => {}));
-      if (err instanceof AiRefusal) return json({ error: "Na ovo pitanje ne mogu odgovoriti." }, 422, h);
-      if (err instanceof Anthropic.RateLimitError) return json({ error: "AI je trenutno preopterećen. Pokušaj za minutu." }, 503, h);
+      if (err instanceof AiRefusal) return json({ error: L(ui, "Na ovo pitanje ne mogu odgovoriti.", "I can't answer this question.") }, 422, h);
+      if (err instanceof Anthropic.RateLimitError) return json({ error: L(ui, "AI je trenutno preopterećen. Pokušaj za minutu.", "The AI is overloaded right now. Try again in a minute.") }, 503, h);
       if (err instanceof Anthropic.AuthenticationError) {
         console.error("Anthropic auth error");
-        return json({ error: "AI usluga nije ispravno podešena." }, 500, h);
+        return json({ error: L(ui, "AI usluga nije ispravno podešena.", "The AI service is not configured correctly.") }, 500, h);
       }
       if (err instanceof Anthropic.APIError) {
         console.error("Anthropic API error", err.status);
-        return json({ error: "AI usluga trenutno ne radi." }, 502, h);
+        return json({ error: L(ui, "AI usluga trenutno ne radi.", "The AI service is not working right now.") }, 502, h);
       }
       console.error("Unexpected", err instanceof Error ? err.message : String(err));
-      return json({ error: "Nešto je pošlo po zlu." }, 500, h);
+      return json({ error: L(ui, "Nešto je pošlo po zlu.", "Something went wrong.") }, 500, h);
     }
+  },
+
+  // Tjedni sažetak (cron u wrangler.toml) — šalje se samo ako su RESEND_API_KEY i REPORT_FROM postavljeni.
+  async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      sendWeekly(env).then((r) => {
+        if (!r.sent) console.log("weekly report skipped:", r.error);
+      }),
+    );
   },
 } satisfies ExportedHandler<Env>;

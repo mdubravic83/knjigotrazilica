@@ -23,5 +23,9 @@ name = "BURST"
 namespace_id = "1001"
 simple = { limit = 5, period = 60 }
 
+# Tjedni sažetak e-poštom: ponedjeljkom u 7:00 UTC (treba RESEND_API_KEY i REPORT_FROM)
+[triggers]
+crons = ["0 7 * * 1"]
+
 [observability]
 enabled = true
