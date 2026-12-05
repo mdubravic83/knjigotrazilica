@@ -1,5 +1,5 @@
 // Service worker: stranica radi i bez mreže (osim AI pretrage i vanjskih izvora).
-const CACHE = "libriq-v5";
+const CACHE = "libriq-v6";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "logo.svg", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
