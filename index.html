@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Jedna tražilica za legalne, besplatne i otvorene izvore knjiga i knjižnične kataloge u Hrvatskoj, BiH i regiji.">
+<meta name="description" content="Jedna tražilica za legalne, besplatne i otvorene izvore knjiga, članaka i dokumenata te knjižnične kataloge u Hrvatskoj, BiH i regiji.">
 <meta name="color-scheme" content="light dark">
 <title>Knjigotražilica</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,6 +50,10 @@ h2{font:700 26px/1.15 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:32px
 .src a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;border-radius:4px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
 .src a span:last-child{white-space:nowrap}
 .src a:hover{background:var(--red)}
+.dl{font-size:14px;font-weight:600;color:var(--red);margin:0 0 10px}
+#dlnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:4px;padding:12px 16px;margin:8px 0 0;max-width:80ch}
+.filters button[data-f=preuzimanje]{border-color:var(--red);color:var(--red)}
+.filters button[data-f=preuzimanje][aria-pressed=true]{background:var(--red);color:#fff}
 .src a[aria-disabled=true]{background:var(--chip);color:var(--muted);pointer-events:none}
 .recent{margin-top:14px;font-size:14px;color:var(--muted)}
 .recent button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--ink);border:1px dashed var(--line);margin:4px 6px 0 0}
@@ -76,6 +80,7 @@ footer p{max-width:72ch;margin:0 0 8px}
       <div class="recent" id="recent" hidden></div>
     </form>
     <div class="filters" id="filters" role="group" aria-label="Vrsta izvora"></div>
+    <p id="dlnote" hidden>Ovdje su samo izvori s kojih se cijele knjige, članci i dokumenti mogu besplatno i legalno preuzeti (javno dobro ili otvorena licenca). Format je označen na svakoj kartici. Pojedini zapisi i dalje mogu biti samo sažetak ili poveznica, pa provjeri gumb za preuzimanje na samoj stranici.</p>
     <div id="drawers"></div>
   </div>
 </section>
@@ -91,11 +96,11 @@ footer p{max-width:72ch;margin:0 0 8px}
 {
 const DRAWERS=[
   {id:"klasici",name:"Klasici i javno dobro",note:"Cijele knjige za slobodno preuzimanje, ali samo autora umrlih prije više od 70 godina. Andrić, Krleža, Selimović ili živi autori ovdje legalno ne mogu biti: njih traži u katalozima knjižnica iznad.",src:[
-    {n:"Project Gutenberg",w:"Preko 75 000 knjiga u javnom dobru, uglavnom na engleskom.",t:["EPUB","Kindle","TXT"],u:q=>"https://www.gutenberg.org/ebooks/search/?query="+q},
-    {n:"Standard Ebooks",w:"Pažljivo uređena izdanja klasika, lijepa tipografija.",t:["EPUB","Kindle"],u:q=>"https://standardebooks.org/ebooks?query="+q},
-    {n:"Wikizvor (hrvatski)",w:"Hrvatska književnost i dokumenti u javnom dobru.",t:["HR","online"],u:q=>"https://hr.wikisource.org/w/index.php?search="+q},
-    {n:"Wikisource (engleski)",w:"Velika zbirka tekstova u javnom dobru.",t:["EN","EPUB"],u:q=>"https://en.wikisource.org/w/index.php?search="+q},
-    {n:"LibriVox",w:"Besplatne zvučne knjige klasika, čitaju volonteri (pretraga kroz Internet Archive).",t:["audio","MP3"],u:q=>"https://archive.org/search?query="+q+"%20AND%20collection%3Alibrivoxaudio"}
+    {n:"Project Gutenberg",d:"EPUB, Kindle, TXT, HTML",w:"Preko 75 000 knjiga u javnom dobru, uglavnom na engleskom.",t:["EPUB","Kindle","TXT"],u:q=>"https://www.gutenberg.org/ebooks/search/?query="+q},
+    {n:"Standard Ebooks",d:"EPUB, Kindle (AZW3)",w:"Pažljivo uređena izdanja klasika, lijepa tipografija.",t:["EPUB","Kindle"],u:q=>"https://standardebooks.org/ebooks?query="+q},
+    {n:"Wikizvor (hrvatski)",d:"EPUB, PDF",w:"Hrvatska književnost i dokumenti u javnom dobru.",t:["HR","online"],u:q=>"https://hr.wikisource.org/w/index.php?search="+q},
+    {n:"Wikisource (engleski)",d:"EPUB, PDF, MOBI",w:"Velika zbirka tekstova u javnom dobru.",t:["EN","EPUB"],u:q=>"https://en.wikisource.org/w/index.php?search="+q},
+    {n:"LibriVox",d:"MP3 (zvučne knjige)",w:"Besplatne zvučne knjige klasika, čitaju volonteri (pretraga kroz Internet Archive).",t:["audio","MP3"],u:q=>"https://archive.org/search?query="+q+"%20AND%20collection%3Alibrivoxaudio"}
   ]},
   {id:"regija",name:"Hrvatska, BiH i regija",note:"Katalozi knjižnica pokazuju gdje knjigu možeš posuditi, a digitalne zbirke nude stare knjige i časopise online.",src:[
     {n:"NSK katalog",w:"Nacionalna i sveučilišna knjižnica u Zagrebu: što ima i je li dostupno.",t:["HR","posudba"],u:q=>"https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,"+q},
@@ -104,7 +109,7 @@ const DRAWERS=[
     {n:"COBISS+ Srbija",w:"Uzajamni katalog knjižnica u Srbiji.",t:["SRB","posudba"],u:q=>"https://plus.cobiss.net/cobiss/sr/sr/bib/search?q="+q},
     {n:"COBISS+ Crna Gora",w:"Uzajamni katalog knjižnica u Crnoj Gori.",t:["CG","posudba"],u:q=>"https://plus.cobiss.net/cobiss/cg/sr/bib/search?q="+q},
     {n:"COBISS+ Slovenija",w:"Uzajamni katalog slovenskih knjižnica.",t:["SLO","posudba"],u:q=>"https://plus.cobiss.net/cobiss/si/sl/bib/search?q="+q},
-    {n:"Hrčak",w:"Portal hrvatskih znanstvenih i stručnih časopisa, članci u otvorenom pristupu.",t:["HR","PDF","radovi"],u:q=>"https://hrcak.srce.hr/pretraga?q="+q},
+    {n:"Hrčak",d:"PDF",w:"Portal hrvatskih znanstvenih i stručnih časopisa, članci u otvorenom pristupu.",t:["HR","PDF","radovi"],u:q=>"https://hrcak.srce.hr/pretraga?q="+q},
     {n:"DIZBI HAZU",w:"Digitalizirana baština Hrvatske akademije znanosti i umjetnosti.",t:["HR","online"],u:q=>"https://dizbi.hazu.hr/?msq="+q},
     {n:"Europeana",w:"Europska digitalna baština: knjige, rukopisi i novine iz stotina knjižnica.",t:["EU","online"],u:q=>"https://www.europeana.eu/hr/search?query="+q},
     {n:"e-Lektire",w:"Školske lektire za slobodno čitanje (CARNET). Pretraga je na samoj stranici.",t:["HR","lektira"],h:"https://lektire.skole.hr/"}
@@ -115,16 +120,25 @@ const DRAWERS=[
     {n:"WorldCat",w:"Pokazuje koje knjižnice u svijetu imaju knjigu.",t:["knjižnice"],u:q=>"https://search.worldcat.org/search?q="+q}
   ]},
   {id:"strucno",name:"Stručno i znanstveno",note:"Knjige i radovi u otvorenom pristupu, besplatni za čitanje i preuzimanje.",src:[
-    {n:"DOAB",w:"Directory of Open Access Books: recenzirane stručne knjige.",t:["PDF","otvoreni pristup"],u:q=>"https://directory.doabooks.org/discover?query="+q},
-    {n:"OAPEN",w:"Akademske knjige u otvorenom pristupu, većinom humanistika.",t:["PDF"],u:q=>"https://library.oapen.org/discover?query="+q},
-    {n:"arXiv",w:"Radovi iz fizike, matematike, informatike i AI-ja.",t:["PDF","radovi"],u:q=>"https://arxiv.org/search/?searchtype=all&query="+q},
-    {n:"Semantic Scholar",w:"Pretraga znanstvenih radova s besplatnim PDF-ovima gdje postoje.",t:["radovi"],u:q=>"https://www.semanticscholar.org/search?q="+q}
+    {n:"DOAB",d:"PDF, EPUB",w:"Directory of Open Access Books: recenzirane stručne knjige.",t:["PDF","otvoreni pristup"],u:q=>"https://directory.doabooks.org/discover?query="+q},
+    {n:"OAPEN",d:"PDF, EPUB",w:"Akademske knjige u otvorenom pristupu, većinom humanistika.",t:["PDF"],u:q=>"https://library.oapen.org/discover?query="+q},
+    {n:"arXiv",d:"PDF",w:"Radovi iz fizike, matematike, informatike i AI-ja.",t:["PDF","radovi"],u:q=>"https://arxiv.org/search/?searchtype=all&query="+q},
+    {n:"Semantic Scholar",d:"PDF (gdje postoji)",w:"Pretraga znanstvenih radova s besplatnim PDF-ovima gdje postoje.",t:["radovi"],u:q=>"https://www.semanticscholar.org/search?q="+q}
+  ]},
+  {id:"dokumenti",name:"Članci, udžbenici i dokumenti",note:"Otvoreni repozitoriji: znanstveni članci, besplatni udžbenici, diplomski radovi i službene publikacije.",src:[
+    {n:"CORE",d:"PDF",w:"Milijuni znanstvenih članaka u otvorenom pristupu iz repozitorija cijelog svijeta.",t:["članci","otvoreni pristup"],u:q=>"https://core.ac.uk/search?q="+q},
+    {n:"Zenodo",d:"PDF i drugi formati",w:"Otvoreni repozitorij CERN-a: radovi, izvještaji, prezentacije, podaci.",t:["dokumenti","podaci"],u:q=>"https://zenodo.org/search?q="+q},
+    {n:"PubMed Central",d:"PDF",w:"Besplatni cjeloviti članci iz medicine i biologije.",t:["medicina","članci"],u:q=>"https://pmc.ncbi.nlm.nih.gov/search/?term="+q},
+    {n:"Open Textbook Library",d:"PDF, EPUB",w:"Recenzirani besplatni sveučilišni udžbenici s otvorenom licencom.",t:["udžbenici","EN"],u:q=>"https://open.umn.edu/opentextbooks/textbooks?q="+q},
+    {n:"Publikacije EU",d:"PDF, EPUB",w:"Službene publikacije, izvještaji i dokumenti institucija Europske unije, i na hrvatskom.",t:["EU","dokumenti"],u:q=>"https://op.europa.eu/hr/search-results?queryText="+q},
+    {n:"ZIR (NSK)",d:"PDF",w:"Nacionalni repozitorij završnih, diplomskih i doktorskih radova hrvatskih sveučilišta.",t:["HR","radovi"],u:q=>"https://zir.nsk.hr/islandora/search/"+q+"?type=dismax"},
+    {n:"Internet Archive (slobodni tekstovi)",d:"PDF, EPUB, TXT",w:"Tekstovi iz Archivea bez zbirki za posudbu, dakle oni koji se mogu preuzeti.",t:["tekstovi"],u:q=>"https://archive.org/search?query="+q+"%20AND%20mediatype%3Atexts%20AND%20NOT%20collection%3Ainlibrary%20AND%20NOT%20collection%3Aprintdisabled"}
   ]},
   {id:"pregled",name:"Pregled i kupnja",note:"Kad knjiga nije besplatna: pregled sadržaja i gdje je kupiti.",src:[
     {n:"Google Books",w:"Pregled stranica, a dio starijih knjiga cijeli i besplatno.",t:["pregled"],u:q=>"https://www.google.com/search?tbm=bks&q="+q}
   ]}
 ];
-const ORDER=["regija","posudba","strucno","klasici","pregled"];
+const ORDER=["regija","posudba","strucno","dokumenti","klasici","pregled"];
 const SORTED=ORDER.map(id=>DRAWERS.find(d=>d.id===id)).filter(Boolean);
 const EXAMPLES=["Ivo Andrić","Marko Marulić","Sherlock Holmes","Pride and Prejudice","machine learning"];
 const $=s=>document.querySelector(s);
@@ -134,16 +148,19 @@ function load(){try{return JSON.parse(localStorage.getItem("kt-recent")||"[]")}c
 function save(list){try{localStorage.setItem("kt-recent",JSON.stringify(list))}catch(e){}}
 let recent=load();
 
-$("#filters").innerHTML=[["sve","Svi izvori"],...SORTED.map(d=>[d.id,d.name])].map(([id,n])=>`<button type="button" data-f="${id}" aria-pressed="${id===filter}">${esc(n)}</button>`).join("");
+$("#filters").innerHTML=[["sve","Svi izvori"],["preuzimanje","⤓ Besplatno preuzimanje"],...SORTED.map(d=>[d.id,d.name])].map(([id,n])=>`<button type="button" data-f="${id}" aria-pressed="${id===filter}">${esc(n)}</button>`).join("");
 $("#examples").insertAdjacentHTML("beforeend",EXAMPLES.map(e=>`<button type="button" class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join(""));
 
 function render(){
   const raw=$("#q").value.trim();
   const q=encodeURIComponent(raw);
-  $("#drawers").innerHTML=SORTED.filter(d=>filter==="sve"||d.id===filter).map(d=>`
+  const dlMode=filter==="preuzimanje";
+  $("#dlnote").hidden=!dlMode;
+  const view=dlMode?["klasici","dokumenti","strucno","regija"].map(id=>SORTED.find(d=>d.id===id)).map(d=>({...d,src:d.src.filter(s=>s.d)})).filter(d=>d.src.length):SORTED.filter(d=>filter==="sve"||d.id===filter);
+  $("#drawers").innerHTML=view.map(d=>`
     <div class="drawer"><h2>${esc(d.name)}</h2><p>${esc(d.note)}</p>
     <div class="grid">${d.src.map(s=>`
-      <article class="src"><h3>${esc(s.n)}</h3><p class="what">${esc(s.w)}</p>
+      <article class="src"><h3>${esc(s.n)}</h3><p class="what">${esc(s.w)}</p>${s.d?`<p class="dl">⤓ Preuzimanje: ${esc(s.d)}</p>`:""}
       <div class="tags">${s.t.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
       ${s.h?`<a href="${esc(s.h)}" target="_blank" rel="noopener noreferrer"><span>Otvori stranicu</span><span>↗</span></a>`:`<a href="${raw?esc(s.u(q)):"#"}" target="_blank" rel="noopener noreferrer" aria-disabled="${!raw}">
         <span>${raw?"Traži „"+esc(raw.length>22?raw.slice(0,21)+"…":raw)+"”":"Upiši pojam gore"}</span><span>${raw?"↗":""}</span></a>`}
