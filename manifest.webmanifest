@@ -1,13 +1,13 @@
 {
-  "name": "Knjigotražilica",
-  "short_name": "Knjige",
-  "description": "Pitaj svojim riječima i pronađi knjige, članke i zvučne knjige u legalnim, besplatnim izvorima i knjižnicama.",
+  "name": "Libriq",
+  "short_name": "Libriq",
+  "description": "Voda znanja, put do slobode. Pitaj svojim riječima i pronađi knjige, članke i zvučne knjige u legalnim, besplatnim izvorima i knjižnicama.",
   "lang": "hr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#c4122f",
+  "background_color": "#faf7f0",
+  "theme_color": "#1f3a5f",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

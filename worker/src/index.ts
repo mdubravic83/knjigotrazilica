@@ -10,7 +10,7 @@ export interface Env {
   ADMIN_PASSWORD?: string; // lozinka za admin prijavu
   ADMIN_EMAIL?: string; // korisničko ime (email) za admin prijavu — tajna, ne u javnom repou
   RESEND_API_KEY?: string; // tjedni sažetak e-poštom (neobavezno)
-  REPORT_FROM?: string; // pošiljatelj sažetka, npr. "Knjigotražilica <izvjestaj@domena.hr>" (domena potvrđena u Resendu)
+  REPORT_FROM?: string; // pošiljatelj sažetka, npr. "Libriq <izvjestaj@libriq.eu>" (domena potvrđena u Resendu)
   MODEL: string;
   ALLOWED_ORIGINS: string; // zarezom odvojeno
   DAILY_LIMIT_PER_IP: string;

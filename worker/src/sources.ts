@@ -22,7 +22,7 @@ export interface SourceResult {
   error?: string;
 }
 
-const UA = "knjigotrazilica/1.0 (+https://mdubravic83.github.io/knjigotrazilica/)";
+const UA = "libriq/1.0 (+https://mdubravic83.github.io/knjigotrazilica/)";
 const PER_SOURCE = 5;
 
 async function get(url: string, timeoutMs = 9000): Promise<Response> {

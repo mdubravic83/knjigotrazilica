@@ -1,6 +1,6 @@
 // Service worker: stranica radi i bez mreže (osim AI pretrage i vanjskih izvora).
-const CACHE = "knjigotrazilica-v4";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "libriq-v5";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "logo.svg", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

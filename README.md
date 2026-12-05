@@ -1,4 +1,8 @@
-# Knjigotražilica
+# Libriq
+
+*Voda znanja, put do slobode.* — *libri* (knjige) + *libertas* (sloboda) + *ibrik* (posuda iz koje se toči voda).
+Logo: `logo.svg` (izvor svih ikona). Boje: bakar `#a4521c` / `#e59a5b` (tamno), tamnoplava `#1f3a5f`, papir `#faf7f0`.
+Repo i Worker se i dalje zovu `knjigotrazilica` (URL-ovi); domena libriq.eu dolazi kasnije.
 
 Jedna stranica za pretragu legalnih izvora knjiga: javno dobro (Gutenberg, Wikizvor…),
 knjižnični katalozi (NSK, BUKINET, COBISS+ BiH/SRB/CG/SLO, WorldCat) i otvoreni pristup
@@ -46,4 +50,4 @@ Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_K
 - **English**: gumb EN/HR u zaglavlju; prijevodi su u objektu `T` u `index.html`. Worker vraća poruke greške na engleskom (`ui: "en"`).
 - **Tjedni sažetak**: cron ponedjeljkom 7:00 UTC šalje sažetak na `ADMIN_EMAIL` preko Resenda.
   Treba `npx wrangler secret put RESEND_API_KEY` i `npx wrangler secret put REPORT_FROM`
-  (npr. `Knjigotražilica <izvjestaj@tvoja-domena.hr>`, domena potvrđena u Resendu). Gumb „Pošalji sažetak sada" je u adminu.
+  (npr. `Libriq <izvjestaj@libriq.eu>`, domena potvrđena u Resendu). Gumb „Pošalji sažetak sada" je u adminu.

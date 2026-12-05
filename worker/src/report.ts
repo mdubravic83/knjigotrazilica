@@ -57,7 +57,7 @@ export async function sendWeekly(env: Env): Promise<{ sent: boolean; error?: str
   const perDay = days.map((d, i) => `${hrDate(d)} ${docs[i].n}${docs[i].cached ? ` (+${docs[i].cached})` : ""}`).join(" · ");
 
   const lines = [
-    `Knjigotražilica, tjedan ${range}`,
+    `Libriq, tjedan ${range}`,
     ``,
     `Pitanja: ${n} (+${cached} iz predmemorije)`,
     `Trošak AI: $${cost.toFixed(3)}`,
@@ -72,7 +72,7 @@ export async function sendWeekly(env: Env): Promise<{ sent: boolean; error?: str
     ...(zero.length ? zero.map((r) => `  ${r.q}`) : ["  (nema)"]),
   ];
   const html = `<div style="font:15px/1.5 system-ui,sans-serif;color:#17181c;max-width:640px">
-<h2 style="font:700 20px Georgia,serif;margin:0 0 8px">Knjigotražilica · tjedan ${esc(range)}</h2>
+<h2 style="font:700 20px Georgia,serif;margin:0 0 8px">Libriq · tjedan ${esc(range)}</h2>
 <p style="margin:0 0 12px"><b>${n}</b> pitanja (+${cached} iz predmemorije) · trošak AI <b>$${cost.toFixed(3)}</b></p>
 <p style="margin:0 0 12px;color:#5a5c66">${esc(perDay)}</p>
 <h3 style="font-size:16px;margin:16px 0 4px">Izvori s greškama</h3>
@@ -81,12 +81,12 @@ export async function sendWeekly(env: Env): Promise<{ sent: boolean; error?: str
 ${top.length ? `<ul style="margin:0;padding-left:18px">${top.map((e) => `<li>${e.c}× ${esc(e.q)}</li>`).join("")}</ul>` : "<p style=\"margin:0\">Nijedno se nije ponovilo.</p>"}
 <h3 style="font-size:16px;margin:16px 0 4px">Bez ičega za preuzimanje</h3>
 ${zero.length ? `<ul style="margin:0;padding-left:18px">${zero.map((r) => `<li>${esc(r.q)}</li>`).join("")}</ul>` : "<p style=\"margin:0\">Nema.</p>"}
-<p style="margin:20px 0 0;color:#5a5c66;font-size:13px">Cijela statistika: admin stranica Knjigotražilice.</p></div>`;
+<p style="margin:20px 0 0;color:#5a5c66;font-size:13px">Cijela statistika: admin stranica Libriqa.</p></div>`;
 
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env.REPORT_FROM, to: [env.ADMIN_EMAIL], subject: `Knjigotražilica: tjedni sažetak ${range}`, text: lines.join("\n"), html }),
+    body: JSON.stringify({ from: env.REPORT_FROM, to: [env.ADMIN_EMAIL], subject: `Libriq: tjedni sažetak ${range}`, text: lines.join("\n"), html }),
   });
   if (!r.ok) {
     const body = await r.text().catch(() => "");
