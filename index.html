@@ -72,6 +72,7 @@ footer p{max-width:72ch;margin:0 0 8px}
         <button type="button" class="ghost" id="clear">Očisti</button>
       </div>
       <div class="chips" id="examples"><span>Primjeri:</span></div>
+      <p class="recent">Savjet: strane autore traži i po izvornom pravopisu (Varoufakis, ne Varufakis). Novije knjige najprije traži u katalozima knjižnica.</p>
       <div class="recent" id="recent" hidden></div>
     </form>
     <div class="filters" id="filters" role="group" aria-label="Vrsta izvora"></div>
@@ -89,12 +90,12 @@ footer p{max-width:72ch;margin:0 0 8px}
 <script>
 {
 const DRAWERS=[
-  {id:"klasici",name:"Klasici i javno dobro",note:"Cijele knjige za slobodno preuzimanje (EPUB, Kindle, PDF, HTML).",src:[
+  {id:"klasici",name:"Klasici i javno dobro",note:"Cijele knjige za slobodno preuzimanje, ali samo autora umrlih prije više od 70 godina. Andrić, Krleža, Selimović ili živi autori ovdje legalno ne mogu biti: njih traži u katalozima knjižnica iznad.",src:[
     {n:"Project Gutenberg",w:"Preko 75 000 knjiga u javnom dobru, uglavnom na engleskom.",t:["EPUB","Kindle","TXT"],u:q=>"https://www.gutenberg.org/ebooks/search/?query="+q},
     {n:"Standard Ebooks",w:"Pažljivo uređena izdanja klasika, lijepa tipografija.",t:["EPUB","Kindle"],u:q=>"https://standardebooks.org/ebooks?query="+q},
     {n:"Wikizvor (hrvatski)",w:"Hrvatska književnost i dokumenti u javnom dobru.",t:["HR","online"],u:q=>"https://hr.wikisource.org/w/index.php?search="+q},
     {n:"Wikisource (engleski)",w:"Velika zbirka tekstova u javnom dobru.",t:["EN","EPUB"],u:q=>"https://en.wikisource.org/w/index.php?search="+q},
-    {n:"LibriVox",w:"Besplatne zvučne knjige klasika, čitaju volonteri.",t:["audio","MP3"],u:q=>"https://librivox.org/search?search_form=advanced&q="+q}
+    {n:"LibriVox",w:"Besplatne zvučne knjige klasika, čitaju volonteri (pretraga kroz Internet Archive).",t:["audio","MP3"],u:q=>"https://archive.org/search?query="+q+"%20AND%20collection%3Alibrivoxaudio"}
   ]},
   {id:"regija",name:"Hrvatska, BiH i regija",note:"Katalozi knjižnica pokazuju gdje knjigu možeš posuditi, a digitalne zbirke nude stare knjige i časopise online.",src:[
     {n:"NSK katalog",w:"Nacionalna i sveučilišna knjižnica u Zagrebu: što ima i je li dostupno.",t:["HR","posudba"],u:q=>"https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,"+q},
@@ -123,6 +124,8 @@ const DRAWERS=[
     {n:"Google Books",w:"Pregled stranica, a dio starijih knjiga cijeli i besplatno.",t:["pregled"],u:q=>"https://www.google.com/search?tbm=bks&q="+q}
   ]}
 ];
+const ORDER=["regija","posudba","strucno","klasici","pregled"];
+const SORTED=ORDER.map(id=>DRAWERS.find(d=>d.id===id)).filter(Boolean);
 const EXAMPLES=["Ivo Andrić","Marko Marulić","Sherlock Holmes","Pride and Prejudice","machine learning"];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -131,13 +134,13 @@ function load(){try{return JSON.parse(localStorage.getItem("kt-recent")||"[]")}c
 function save(list){try{localStorage.setItem("kt-recent",JSON.stringify(list))}catch(e){}}
 let recent=load();
 
-$("#filters").innerHTML=[["sve","Svi izvori"],...DRAWERS.map(d=>[d.id,d.name])].map(([id,n])=>`<button type="button" data-f="${id}" aria-pressed="${id===filter}">${esc(n)}</button>`).join("");
+$("#filters").innerHTML=[["sve","Svi izvori"],...SORTED.map(d=>[d.id,d.name])].map(([id,n])=>`<button type="button" data-f="${id}" aria-pressed="${id===filter}">${esc(n)}</button>`).join("");
 $("#examples").insertAdjacentHTML("beforeend",EXAMPLES.map(e=>`<button type="button" class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join(""));
 
 function render(){
   const raw=$("#q").value.trim();
   const q=encodeURIComponent(raw);
-  $("#drawers").innerHTML=DRAWERS.filter(d=>filter==="sve"||d.id===filter).map(d=>`
+  $("#drawers").innerHTML=SORTED.filter(d=>filter==="sve"||d.id===filter).map(d=>`
     <div class="drawer"><h2>${esc(d.name)}</h2><p>${esc(d.note)}</p>
     <div class="grid">${d.src.map(s=>`
       <article class="src"><h3>${esc(s.n)}</h3><p class="what">${esc(s.w)}</p>
