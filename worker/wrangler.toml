@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 MODEL = "claude-haiku-5-5"
-ALLOWED_ORIGINS = "https://mdubravic83.github.io,http://localhost:8788"
+ALLOWED_ORIGINS = "https://libriq.eu,https://www.libriq.eu,https://mdubravic83.github.io,http://localhost:8788"
 DAILY_LIMIT_PER_IP = "20"
 DAILY_LIMIT_TOTAL = "300"
 # Cijene modela (USD po milijun tokena) za procjenu troška u statistici

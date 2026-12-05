@@ -1,0 +1,17 @@
+# Libriq — statična stranica na vlastitoj domeni (Cloudflare Workers Static Assets).
+# Deploy: cd site && npx wrangler deploy   (custom domain radi tek kad je zona libriq.eu "active")
+name = "libriq"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = ".."
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[[routes]]
+pattern = "libriq.eu"
+custom_domain = true
+
+[[routes]]
+pattern = "www.libriq.eu"
+custom_domain = true
