@@ -13,3 +13,17 @@ preuzima i nema backend.
 
 Dodavanje izvora: u `index.html` uredi niz `DRAWERS` (svaki izvor ima `n` naziv,
 `w` opis, `t` oznake i `u` funkciju koja od upita složi URL pretrage, ili `h` za običan link).
+
+## AI pretraga („Pitaj")
+
+Polje „Pitaj" šalje pitanje Cloudflare Workeru (`worker/`), koji:
+1. s Claudeom (Haiku 5.5) složi 1–3 upita (ispravlja pravopis, dodaje engleske naslove),
+2. paralelno pretraži Gutenberg, Open Library, Internet Archive (samo javno dobro / slobodne
+   licence), OpenAlex, arXiv i Wikizvor/Wikisource,
+3. s Claudeom sažme što je stvarno dostupno, a za zaštićena djela uputi na knjižnice.
+
+Zaštita kredita: 5 pitanja/min i 20/dan po IP-u, 300/dan ukupno (`worker/wrangler.toml`),
+ista pitanja 6 h iz predmemorije, zahtjevi samo s `mdubravic83.github.io`.
+
+Objava Workera: `cd worker && npx wrangler deploy` (lokalno, nakon `npx wrangler login`).
+Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_KEY`).

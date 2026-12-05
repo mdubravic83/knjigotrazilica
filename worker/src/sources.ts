@@ -118,7 +118,9 @@ interface IADoc {
 }
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 async function internetArchive(q: string): Promise<Item[]> {
-  const query = `(${q}) AND mediatype:texts AND NOT collection:inlibrary AND NOT collection:printdisabled`;
+  const query = `(${q}) AND mediatype:texts AND NOT collection:inlibrary AND NOT collection:printdisabled AND NOT collection:digitallibraryindia AND (year:[1 TO 1930] OR licenseurl:*)`;
+  // Samo stara djela (javno dobro) ili ona s eksplicitnom slobodnom licencom — korisnički
+  // uploadi novijih knjiga bez licence nisu legalno slobodni.
   const fl = ["identifier", "title", "creator", "year", "language"].map((f) => `fl[]=${f}`).join("&");
   const data = (await (
     await get(`https://archive.org/advancedsearch.php?q=${enc(query)}&${fl}&rows=${PER_SOURCE}&output=json`)

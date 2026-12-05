@@ -59,7 +59,37 @@ h2{font:700 26px/1.15 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:32px
 .recent button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--ink);border:1px dashed var(--line);margin:4px 6px 0 0}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer p{max-width:72ch;margin:0 0 8px}
-@media(max-width:600px){.search{padding:16px}#q{font-size:18px}button{flex:1 1 auto}}
+.ask{background:var(--ink);color:var(--bg);border-radius:6px;padding:20px}
+.ask label{font:700 22px/1.2 Newsreader,Georgia,serif;display:block;margin-bottom:12px}
+#askQ{flex:1 1 320px;font:400 17px/1.4 "Public Sans",sans-serif;padding:12px 14px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical;min-height:56px}
+.ask button{background:var(--red);border-color:var(--red);color:#fff}
+.ask .hint{font-size:14px;opacity:.8;margin:12px 0 0}
+h2.sub{font-size:22px;margin:40px 0 12px}
+#askOut{margin-top:16px}
+.answer{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:4px;padding:16px 18px;white-space:pre-wrap}
+.answer .terms{font-size:13px;color:var(--muted);margin-top:10px;white-space:normal}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
+.pick{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pick h4{margin:0;font:700 17px/1.25 "Public Sans",sans-serif}
+.pick .meta{font-size:14px;color:var(--muted)}
+.pick .why{font-size:14px;margin:0;flex:1}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--line);background:var(--chip)}
+.badge.download{background:var(--red);color:#fff;border-color:var(--red)}
+.pick .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pick .links a{font-size:14px;font-weight:600;color:var(--ink);padding:8px 12px;border:1px solid var(--ink);border-radius:4px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.pick .links a.dl{background:var(--ink);color:var(--bg)}
+.libs{margin-top:14px;font-size:15px}
+.libs a{color:var(--red);font-weight:600;margin-right:14px;display:inline-block;padding:4px 0}
+.more{margin-top:14px}
+.more summary{cursor:pointer;font-weight:600;padding:8px 0}
+.more li{margin:6px 0;font-size:15px}
+.more li a{color:var(--ink)}
+.status{font-size:13px;color:var(--muted);margin-top:12px}
+.err{color:var(--red);font-weight:600}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:600px){.search{padding:16px}#q{font-size:18px}button{flex:1 1 auto}.ask{padding:16px}}
 </style>
 </head>
 <body>
@@ -67,7 +97,17 @@ footer p{max-width:72ch;margin:0 0 8px}
 <section class="band">
   <div class="wrap">
     <h1>Knjigotražilica</h1>
-    <p class="lead">Upiši naslov, autora ili temu. Svaka kartica ispod otvara tu pretragu u jednoj legalnoj, besplatnoj ili otvorenoj knjižnici.</p>
+    <p class="lead">Pitaj svojim riječima pa AI pretraži legalne izvore i ponudi što je stvarno dostupno. Ili upiši naslov ispod i otvori pretragu u pojedinoj knjižnici.</p>
+    <form class="ask" id="askForm" autocomplete="off">
+      <label for="askQ">Pitaj</label>
+      <div class="row">
+        <textarea id="askQ" rows="2" maxlength="400" placeholder="npr. Treba mi nešto besplatno od Varoufakisa o ekonomiji, po mogućnosti na hrvatskom"></textarea>
+        <button type="submit" id="askBtn">Pretraži sve izvore</button>
+      </div>
+      <p class="hint">Pretražuje Gutenberg, Open Library, Internet Archive, OpenAlex, arXiv i Wikizvor. Odgovor složi AI (Claude) i može pogriješiti, zato provjeri poveznice.</p>
+    </form>
+    <div id="askOut" aria-live="polite"></div>
+    <h2 class="sub">Ili otvori pretragu u pojedinoj knjižnici</h2>
     <form class="search" id="form" autocomplete="off">
       <label for="q">Što tražiš?</label>
       <div class="row">
@@ -190,6 +230,48 @@ document.addEventListener("click",e=>{
 });
 $("#q").value="Ivo Andrić";
 renderRecent();render();
+}
+</script>
+<script>
+{
+// Adresa Cloudflare Workera (AI pretraga). Prazno = AI dio je skriven.
+const API="https://knjigotrazilica.knjigotrazilica-worker.workers.dev";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>typeof u==="string"&&/^https:\/\//.test(u)?u:null;
+const ACCESS={download:"Besplatno preuzimanje",read_online:"Čitanje online",borrow:"Digitalna posudba",catalog:"Samo zapis u katalogu"};
+if(!API){$("#askForm").hidden=true}
+function card(it){
+  const meta=[it.authors&&it.authors.join(", "),it.year,it.source].filter(Boolean).map(esc).join(" · ");
+  const dl=safe(it.download),pg=safe(it.url);
+  return `<article class="pick"><span><span class="badge ${it.access==="download"?"download":""}">${esc(ACCESS[it.access]||it.access)}</span>${it.format?` <span class="badge">${esc(it.format)}</span>`:""}</span>
+  <h4>${esc(it.title)}</h4><div class="meta">${meta}</div>${it.reason?`<p class="why">${esc(it.reason)}</p>`:""}
+  <div class="links">${dl?`<a class="dl" href="${esc(dl)}" target="_blank" rel="noopener noreferrer">⤓ Preuzmi</a>`:""}${pg?`<a href="${esc(pg)}" target="_blank" rel="noopener noreferrer">Otvori zapis ↗</a>`:""}</div></article>`;
+}
+function render(d){
+  const out=$("#askOut");
+  let h=`<div class="answer">${esc(d.answer)}<div class="terms">Pretraženo: ${(d.terms||[]).map(esc).join(", ")}${d.cached?" · iz predmemorije":""}</div></div>`;
+  if(d.picks&&d.picks.length)h+=`<div class="picks">${d.picks.map(card).join("")}</div>`;
+  if(d.libraries&&d.libraries.length)h+=`<div class="libs"><strong>Posudi u knjižnici:</strong><br>${d.libraries.map(l=>safe(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`:"").join("")}</div>`;
+  if(d.others&&d.others.length)h+=`<details class="more"><summary>Ostali rezultati (${d.others.length})</summary><ul>${d.others.map(o=>{const u=safe(o.download)||safe(o.url);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(o.title)}</a>`:esc(o.title)} <span class="meta">· ${esc(o.source)} · ${esc(ACCESS[o.access]||o.access)}</span></li>`}).join("")}</ul></details>`;
+  if(d.sources)h+=`<div class="status">Izvori: ${d.sources.map(s=>esc(s.source)+" "+(s.error?"(nedostupan)":s.count)).join(" · ")}</div>`;
+  out.innerHTML=h;
+}
+$("#askForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const q=$("#askQ").value.trim();
+  if(q.length<2){$("#askQ").focus();return}
+  const btn=$("#askBtn");btn.disabled=true;
+  $("#askOut").innerHTML=`<p><span class="spin"></span>Pretražujem izvore i slažem odgovor… (obično 5–15 s)</p>`;
+  try{
+    const r=await fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    const d=await r.json().catch(()=>({error:"Neispravan odgovor poslužitelja."}));
+    if(!r.ok||d.error){$("#askOut").innerHTML=`<p class="err">${esc(d.error||"Greška "+r.status)}</p>`}
+    else render(d);
+  }catch(err){$("#askOut").innerHTML=`<p class="err">Ne mogu dohvatiti odgovor. Provjeri vezu i pokušaj ponovo.</p>`}
+  finally{btn.disabled=false}
+});
+$("#askQ").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#askForm").requestSubmit()}});
 }
 </script>
 </body>
