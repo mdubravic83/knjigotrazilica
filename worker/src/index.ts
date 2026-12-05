@@ -241,7 +241,7 @@ export default {
     const prefs = parsePrefs(body.prefs);
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify(["v3", question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
+    const norm = JSON.stringify(["v4", ui, question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);
@@ -265,6 +265,8 @@ export default {
     try {
       const client = makeClient(env.ANTHROPIC_API_KEY);
       const p = await plan(client, env.MODEL, question, history, prefs, usage);
+      // Engleski UI: odgovor uvijek na engleskom, bez obzira na jezik pitanja.
+      if (ui === "en") p.reply_language = "en (English; write the whole answer and every reason in English)";
       // ZaKi katalozi blokiraju Cloudflare IP-jeve (429), pa stanje u knjižnicama ne čitamo uživo;
       // poveznice koriste upit prilagođen hrvatskim katalozima (hrvatski naslov prijevoda).
       const results = await searchAll(p.search_terms, { openAlexKey: env.OPENALEX_API_KEY, wants: p.wants });
