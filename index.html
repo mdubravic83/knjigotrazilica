@@ -56,17 +56,12 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.
 .examples{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .examples button{min-height:36px;font:500 14px "Public Sans",sans-serif;border-radius:999px;background:var(--chip);border-color:var(--chip);padding:0 14px}
 .examples button:hover{border-color:var(--line)}
-.promises{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.promises li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 44px;position:relative;font-size:14px;color:var(--muted);line-height:1.4}
-.promises li::before{content:"✓";position:absolute;left:12px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--red);color:var(--on-red);display:grid;place-items:center;font-weight:700;font-size:13px}
-.promises b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.promises{margin:18px auto 0;text-align:center;font-size:14px;color:var(--muted);max-width:60ch}
 #askForm,.turn{scroll-margin-top:76px}
 .terms-d{margin-top:6px}
 .terms-d summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0}
 .terms-d ul{margin:6px 0 0;padding-left:18px}
 .terms-d li{margin:4px 0}
-@media(max-width:860px){.promises{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:400px){.promises{grid-template-columns:minmax(0,1fr)}}
 
 /* odgovori */
 #askOut{padding-bottom:8px}
@@ -192,12 +187,7 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
       </div>
     </form>
     <div class="examples" id="aiExamples"></div>
-    <ul class="promises" aria-label="Naša obećanja">
-      <li><b>Potpuno besplatno</b><span>Ništa se ne plaća ni kupuje. Nema pretplate ni skrivenih troškova.</span></li>
-      <li><b>Samo legalno</b><span>Javno dobro, otvoreni pristup i knjižnice. Nikakve piratske stranice.</span></li>
-      <li><b>Bez reklama</b><span>Nema oglasa, kolačića za praćenje ni prodaje podataka.</span></li>
-      <li><b>Sigurno i anonimno</b><span>Bez prijave i bez osobnih podataka. IP adresa se ne sprema.</span></li>
-    </ul>
+    <p class="promises">✓ Potpuno besplatno · ✓ Samo legalni izvori · ✓ Bez reklama · ✓ Anonimno, bez prijave</p>
     <div id="askOut" aria-live="polite"></div>
   </section>
 
