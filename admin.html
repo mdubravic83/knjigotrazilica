@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Knjigotražilica admin</title>
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#17181c,#ecebe6);--muted:light-dark(#5a5c66,#a4a6ae);--card:light-dark(#fbf8ef,#1d1e22);--line:light-dark(#d9d3c2,#34363c);--grid:light-dark(#ece7da,#2a2c31);--red:light-dark(#c4122f,#ff5a6e);--good:light-dark(#1f7a3a,#5fd08a);--warn:light-dark(#a35a00,#f0b45a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{background:var(--ink);color:var(--bg);padding-block:16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font:700 24px/1.1 Newsreader,Georgia,serif;margin:0;letter-spacing:-.01em}
+header a{color:var(--bg);font-size:14px}
+header button{min-height:36px;font:600 14px "Public Sans",sans-serif;padding:0 12px;border-radius:4px;border:1px solid var(--bg);background:transparent;color:var(--bg);cursor:pointer}
+.login{max-width:380px;margin:8vh auto 0;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:6px;padding:24px}
+.login h2{font:700 28px/1.1 Newsreader,Georgia,serif;margin:0 0 6px}
+.login p{color:var(--muted);margin:0 0 16px;font-size:15px}
+.login label{display:block;font-weight:600;margin-bottom:6px}
+.login input{width:100%;font:16px "Public Sans",sans-serif;padding:12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.login button{width:100%;min-height:48px;font:600 16px "Public Sans",sans-serif;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
+.err{color:var(--red);font-weight:600;margin:10px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.tile .v{font:700 clamp(28px,4vw,38px)/1.1 Newsreader,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .l{color:var(--muted);font-size:14px}
+.meter{height:8px;border-radius:4px;background:var(--grid);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--red)}
+h2.sec{font:700 22px/1.2 Newsreader,Georgia,serif;margin:32px 0 4px}
+.note{color:var(--muted);font-size:14px;margin:0 0 12px}
+.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 12px 8px 44px}
+.plot{position:relative;height:220px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--muted)}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--grid);pointer-events:none}
+.gl span{position:absolute;left:-40px;top:-9px;width:34px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.col{flex:1 1 0;height:100%;display:flex;align-items:flex-end;position:relative;cursor:default}
+.col i{display:block;width:100%;background:var(--red);border-radius:4px 4px 0 0;min-height:0}
+.col.zero i{background:transparent}
+.col:hover i,.col:focus i{filter:brightness(1.15)}
+.col:focus{outline:2px solid var(--ink);outline-offset:1px}
+.xl{display:flex;gap:2px;margin-top:6px;font-size:12px;color:var(--muted)}
+.xl span{flex:1 1 0;text-align:center;white-space:nowrap;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;z-index:2}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{white-space:nowrap;font-weight:600;font-size:14px}
+.st.good{color:var(--good)}.st.warn{color:var(--warn)}.st.bad{color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+ul.q{margin:0;padding-left:18px}
+ul.q li{margin:6px 0}
+.m{color:var(--muted);font-size:13px}
+.zero-dl{color:var(--red);font-weight:600}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.chart{padding-left:36px}.gl span{left:-34px;width:28px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><h1>Knjigotražilica · admin</h1><span><a href="./">Javna stranica ↗</a> <button type="button" id="logout" hidden>Odjava</button></span></div></header>
+
+<main class="band"><div class="wrap">
+  <form class="login" id="loginForm" hidden>
+    <h2>Prijava</h2>
+    <p>Lozinka koju si postavio u Workeru (<code>ADMIN_PASSWORD</code>). Prijava vrijedi 30 dana na ovom uređaju.</p>
+    <label for="pw">Lozinka</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button type="submit" id="loginBtn">Prijavi se</button>
+    <p class="err" id="loginErr" hidden></p>
+  </form>
+  <div id="dash" hidden></div>
+</div></main>
+
+<script>
+{
+const API="https://knjigotrazilica.knjigotrazilica-worker.workers.dev";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fmt=n=>Number(n||0).toLocaleString("hr-HR");
+const usd=n=>"$"+Number(n||0).toFixed(n>=1?2:4);
+const utcDay=d=>d.toISOString().slice(0,10);
+
+function showLogin(msg){
+  $("#dash").hidden=true;$("#logout").hidden=true;$("#loginForm").hidden=false;
+  const e=$("#loginErr");e.hidden=!msg;e.textContent=msg||"";
+  $("#pw").focus();
+}
+$("#loginForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const btn=$("#loginBtn");btn.disabled=true;
+  try{
+    const r=await fetch(API+"/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.token){showLogin(d.error||"Prijava nije uspjela.");return}
+    store.set("kt-admin-session",d.token);store.del("kt-admin");$("#pw").value="";
+    load();
+  }catch(e){showLogin("Ne mogu se spojiti na poslužitelj.")}
+  finally{btn.disabled=false}
+});
+$("#logout").addEventListener("click",()=>{store.del("kt-admin-session");store.del("kt-admin");showLogin("")});
+
+async function load(){
+  const token=store.get("kt-admin-session")||store.get("kt-admin");
+  if(!token){showLogin("");return}
+  $("#loginForm").hidden=true;$("#dash").hidden=false;$("#dash").innerHTML='<p class="note">Učitavam…</p>';
+  try{
+    const r=await fetch(API+"/stats",{headers:{Authorization:"Bearer "+token}});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401){store.del("kt-admin-session");store.del("kt-admin");showLogin(d.error||"Prijava je istekla.");return}
+    if(!r.ok){$("#dash").innerHTML=`<p class="err">${esc(d.error||"Greška "+r.status)}</p>`;return}
+    $("#logout").hidden=false;render(d);
+  }catch(e){$("#dash").innerHTML='<p class="err">Ne mogu dohvatiti statistiku. Provjeri vezu.</p>'}
+}
+
+function render(d){
+  // 31 dan, uključujući dane bez pitanja
+  const byDay=Object.fromEntries(d.days.map(x=>[x.day,x]));
+  const days=[];for(let i=30;i>=0;i--){const day=utcDay(new Date(Date.now()-i*86400000));days.push(byDay[day]||{day,questions:0,cached:0,tokensIn:0,tokensOut:0,costUsd:0,recent:[],src:{}})}
+  const today=days[days.length-1];
+  const sum=k=>days.reduce((a,x)=>a+(x[k]||0),0);
+  const last7=days.slice(-7);
+  const cost31=sum("costUsd"),q31=sum("questions");
+  const avgCost=q31?cost31/q31:0;
+  const monthEst=last7.reduce((a,x)=>a+x.costUsd,0)/7*30;
+  const pct=Math.min(100,Math.round(today.questions/d.limits.total*100));
+
+  const tiles=`<div class="tiles">
+    <div class="tile"><div class="v">${fmt(today.questions)}</div><div class="l">pitanja danas od ${fmt(d.limits.total)} dopuštenih</div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
+    <div class="tile"><div class="v">${fmt(q31)}</div><div class="l">pitanja u 31 dan, uz ${fmt(sum("cached"))} iz predmemorije</div></div>
+    <div class="tile"><div class="v">${usd(cost31)}</div><div class="l">trošak u 31 dan, oko ${usd(avgCost)} po pitanju</div></div>
+    <div class="tile"><div class="v">${usd(monthEst)}</div><div class="l">procjena za 30 dana prema zadnjih 7</div></div>
+  </div>
+  <p class="note" style="margin-top:10px">Model ${esc(d.model)} · limit ${fmt(d.limits.perIp)} pitanja dnevno po osobi · trošak je procjena iz tokena, točan iznos je u Anthropic Consoleu.</p>`;
+
+  // stupčasti graf: jedna serija, jedna boja; vrijednosti u tooltipu
+  const max=Math.max(1,...days.map(x=>x.questions));
+  const step=max<=5?1:max<=10?2:max<=25?5:max<=50?10:Math.ceil(max/5/10)*10;
+  const top=Math.ceil(max/step)*step;
+  const grid=[];for(let v=0;v<=top;v+=step)grid.push(`<div class="gl" style="bottom:${v/top*100}%"><span>${fmt(v)}</span></div>`);
+  const cols=days.map((x,i)=>`<div class="col ${x.questions?"":"zero"}" tabindex="0" data-i="${i}" aria-label="${esc(x.day)}: ${x.questions} pitanja"><i style="height:${x.questions/top*100}%"></i></div>`).join("");
+  const xl=days.map((x,i)=>`<span>${i%5===0||i===days.length-1?esc(x.day.slice(8))+"."+esc(x.day.slice(5,7))+".":""}</span>`).join("");
+  const chart=`<h2 class="sec">Pitanja po danima</h2><p class="note">Zadnjih 31 dan (UTC). Prijeđi mišem ili dodirni stupac za detalje.</p>
+    <div class="chart"><div class="plot" id="plot">${grid.join("")}${cols}</div><div class="xl">${xl}</div></div>`;
+
+  // zdravlje izvora (7 dana)
+  const src={};for(const x of last7)for(const [k,v] of Object.entries(x.src||{})){const s=(src[k]??={ok:0,err:0});s.ok+=v.ok;s.err+=v.err}
+  const srcRows=Object.entries(src).sort((a,b)=>b[1].err/(b[1].ok+b[1].err)-a[1].err/(a[1].ok+a[1].err)).map(([k,v])=>{
+    const n=v.ok+v.err,r=n?v.err/n:0;const cls=r===0?"good":r<.2?"warn":"bad";const lab=r===0?"✓ radi":r<.2?"! povremene greške":"✕ često ne radi";
+    return `<tr><td>${esc(k)}</td><td class="n">${fmt(n)}</td><td class="n">${fmt(v.err)}</td><td><span class="st ${cls}">${lab}</span></td></tr>`}).join("");
+  const health=`<h2 class="sec">Izvori, zadnjih 7 dana</h2><p class="note">Koliko je puta izvor pitan i koliko je puta javio grešku.</p>
+    <div class="scroll"><table><thead><tr><th>Izvor</th><th>Upita</th><th>Grešaka</th><th>Stanje</th></tr></thead><tbody>${srcRows||'<tr><td colspan="4" class="m">Još nema podataka (bilježi se od danas).</td></tr>'}</tbody></table></div>`;
+
+  const recent=last7.slice().reverse().flatMap(x=>x.recent.map(r=>({...r,day:x.day})));
+  const zero=recent.filter(r=>r.dl===0);
+  const lists=`<div class="two">
+    <div><h2 class="sec">Bez ičega za preuzimanje (${fmt(zero.length)})</h2><p class="note">Gdje izvora nedostaje ili ljudi traže zaštićena djela.</p>
+    ${zero.length?`<ul class="q">${zero.slice(0,40).map(r=>`<li>${esc(r.q)} <span class="m">· ${esc(r.day.slice(8))}.${esc(r.day.slice(5,7))}. ${esc(r.t)}</span></li>`).join("")}</ul>`:'<p class="m">Nema.</p>'}</div>
+    <div><h2 class="sec">Zadnja pitanja</h2><p class="note">Zadnjih 7 dana. ↳ je dopitivanje.</p>
+    <div class="scroll"><table><thead><tr><th>Kad (UTC)</th><th>Pitanje</th><th>Preuz.</th></tr></thead><tbody>
+    ${recent.slice(0,60).map(r=>`<tr><td class="n">${esc(r.day.slice(8))}.${esc(r.day.slice(5,7))}. ${esc(r.t)}</td><td>${r.followup?'<span class="m">↳ </span>':""}${esc(r.q)}</td><td class="n ${r.dl===0?"zero-dl":""}">${fmt(r.dl)}/${fmt(r.total)}</td></tr>`).join("")||'<tr><td colspan="3" class="m">Još nema pitanja.</td></tr>'}
+    </tbody></table></div></div></div>`;
+
+  $("#dash").innerHTML=tiles+chart+health+lists;
+
+  // tooltip
+  const plot=$("#plot");const tip=document.createElement("div");tip.className="tip";tip.hidden=true;plot.appendChild(tip);
+  const show=el=>{const x=days[+el.dataset.i];tip.textContent=`${x.day.slice(8)}.${x.day.slice(5,7)}.: ${fmt(x.questions)} pitanja · ${usd(x.costUsd)}`;tip.hidden=false;
+    const pr=plot.getBoundingClientRect(),er=el.getBoundingClientRect();let left=er.left-pr.left+er.width/2;left=Math.max(70,Math.min(pr.width-70,left));
+    tip.style.left=left+"px";tip.style.top=Math.max(20,er.bottom-pr.top-el.firstElementChild.offsetHeight)+"px"};
+  plot.addEventListener("pointerover",e=>{const c=e.target.closest(".col");if(c)show(c)});
+  plot.addEventListener("pointerleave",()=>{tip.hidden=true});
+  plot.addEventListener("focusin",e=>{const c=e.target.closest(".col");if(c)show(c)});
+  plot.addEventListener("focusout",()=>{tip.hidden=true});
+}
+load();
+}
+</script>
+</body>
+</html>

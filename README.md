@@ -34,6 +34,7 @@ Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_K
 - **Filteri**: vrsta (knjige, članci, zvučne knjige) i jezik (HR/BS/SR, EN, DE).
 - **Dijeljenje**: link oblika `#pitaj=...&vrsta=...&jezik=...` otvara stranicu i odmah postavlja pitanje.
 - **Instalacija na mobitel** (PWA): `manifest.webmanifest`, `sw.js`, ikone `icon-*.png`.
-- **Statistika**: `stats.html` (nije povezana s javnom stranicom) čita `GET /stats` uz
+- **Admin**: `admin.html` (nije povezana s javnom stranicom) — prijava lozinkom (`ADMIN_PASSWORD`, sesija 30 dana,
+  potpisana s `ADMIN_KEY`), dashboard: pitanja po danima, trošak, zdravlje izvora, pitanja bez rezultata.
   administratorski ključ iz `~/.config/knjigotrazilica/admin-key` (tajna `ADMIN_KEY` u Workeru).
   Bilježe se samo pitanja i brojevi rezultata, bez IP adrese.

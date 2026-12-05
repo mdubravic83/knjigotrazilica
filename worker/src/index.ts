@@ -5,7 +5,8 @@ import { libraryLinks, searchAll, type Item } from "./sources";
 interface Env {
   ANTHROPIC_API_KEY: string;
   OPENALEX_API_KEY?: string;
-  ADMIN_KEY?: string;
+  ADMIN_KEY?: string; // potpisivanje sesija + izravan pristup /stats
+  ADMIN_PASSWORD?: string; // lozinka za admin prijavu
   MODEL: string;
   ALLOWED_ORIGINS: string; // zarezom odvojeno
   DAILY_LIMIT_PER_IP: string;
@@ -27,6 +28,59 @@ interface DayStats {
   in: number; // input tokeni
   out: number; // output tokeni
   recent: { t: string; q: string; dl: number; total: number; followup: boolean }[];
+  src?: Record<string, { ok: number; err: number }>; // zdravlje izvora
+}
+
+const SESSION_DAYS = 30;
+const MAX_LOGIN_FAILS = 10; // po IP-u dnevno
+
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function hmac(secret: string, msg: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function makeSession(env: Env) {
+  const exp = Date.now() + SESSION_DAYS * 86400000;
+  return `${exp}.${await hmac(env.ADMIN_KEY!, `admin:${exp}`)}`;
+}
+
+async function isAdmin(req: Request, env: Env) {
+  if (!env.ADMIN_KEY) return false;
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  if (safeEqual(token, env.ADMIN_KEY)) return true;
+  const [exp, sig] = token.split(".");
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  return safeEqual(sig, await hmac(env.ADMIN_KEY, `admin:${exp}`));
+}
+
+async function handleLogin(req: Request, env: Env, h: Record<string, string>) {
+  if (!env.ADMIN_PASSWORD || !env.ADMIN_KEY) return json({ error: "Admin prijava nije podešena." }, 503, h);
+  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const { success } = await env.BURST.limit({ key: `login:${ip}` });
+  if (!success) return json({ error: "Previše pokušaja. Pričekaj minutu." }, 429, h);
+  const failKey = `loginfail:${today()}:${ip}`;
+  const fails = Number((await env.USAGE.get(failKey)) ?? 0);
+  if (fails >= MAX_LOGIN_FAILS) return json({ error: "Previše neuspjelih prijava danas. Pokušaj sutra." }, 429, h);
+  let password = "";
+  try {
+    password = String(((await req.json()) as { password?: unknown }).password ?? "");
+  } catch {
+    /* prazno */
+  }
+  if (!safeEqual(password, env.ADMIN_PASSWORD)) {
+    await env.USAGE.put(failKey, String(fails + 1), { expirationTtl: 60 * 60 * 48 });
+    return json({ error: "Pogrešna lozinka." }, 401, h);
+  }
+  return json({ token: await makeSession(env), days: SESSION_DAYS }, 200, { ...h, "Cache-Control": "no-store" });
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -99,12 +153,7 @@ const LANG_CODES: Record<Exclude<Prefs["lang"], "any">, RegExp> = {
 };
 
 async function handleStats(req: Request, env: Env, h: Record<string, string>) {
-  const auth = req.headers.get("Authorization") ?? "";
-  const given = auth.replace(/^Bearer\s+/i, "");
-  if (!env.ADMIN_KEY || given.length !== env.ADMIN_KEY.length) return json({ error: "Neispravan ključ" }, 401, h);
-  let diff = 0;
-  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ env.ADMIN_KEY.charCodeAt(i);
-  if (diff !== 0) return json({ error: "Neispravan ključ" }, 401, h);
+  if (!(await isAdmin(req, env))) return json({ error: "Prijava je istekla ili nije valjana." }, 401, h);
 
   const days: string[] = [];
   for (let i = 0; i < 31; i++) days.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
@@ -124,6 +173,7 @@ async function handleStats(req: Request, env: Env, h: Record<string, string>) {
           tokensOut: docs[i].out,
           costUsd: (docs[i].in * pin + docs[i].out * pout) / 1e6,
           recent: i < 7 ? docs[i].recent.slice().reverse() : [],
+          src: i < 7 ? docs[i].src ?? {} : {},
         }))
         .filter((d) => d.questions || d.cached),
     },
@@ -141,6 +191,10 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (url.pathname === "/health") return json({ ok: true }, 200, h);
     if (url.pathname === "/stats" && req.method === "GET") return handleStats(req, env, h);
+    if (url.pathname === "/admin/login" && req.method === "POST") {
+      if (!originOk(origin, env)) return json({ error: "Nedozvoljeno podrijetlo zahtjeva" }, 403, h);
+      return handleLogin(req, env, h);
+    }
     if (url.pathname !== "/ask" || req.method !== "POST") return json({ error: "Nije pronađeno" }, 404, h);
     if (!originOk(origin, env)) return json({ error: "Nedozvoljeno podrijetlo zahtjeva" }, 403, h);
 
@@ -217,6 +271,12 @@ export default {
             total: items.length,
             followup: history.length > 0,
           });
+          d.src ??= {};
+          for (const r of results) {
+            const e = (d.src[r.source] ??= { ok: 0, err: 0 });
+            if (r.error) e.err++;
+            else e.ok++;
+          }
         }).catch((e) => console.error("stats", e instanceof Error ? e.message : String(e))),
       );
       return json(payload, 200, h);
