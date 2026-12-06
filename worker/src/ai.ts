@@ -57,10 +57,34 @@ export interface Turn {
   terms: string[];
 }
 
+export type Country = "hr" | "ba" | "rs" | "me" | "si" | "mk" | "world";
+export type Audience = "kids" | "school" | "academic";
+
 export interface Prefs {
   lang: "any" | "hr" | "en" | "de";
   kind: Wants;
+  author?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  country?: Country;
+  audience?: Audience;
+  freeOnly?: boolean;
 }
+
+const COUNTRY_NAMES: Record<Country, string> = {
+  hr: "Hrvatska",
+  ba: "Bosna i Hercegovina (bosanski)",
+  rs: "Srbija (srpski, katalog prima latinicu)",
+  me: "Crna Gora (crnogorski)",
+  si: "Slovenija (slovenski naslovi)",
+  mk: "Sjeverna Makedonija (makedonski naslovi, ćirilica)",
+  world: "druga država (WorldCat, izvorni ili engleski naslovi)",
+};
+const AUDIENCE_NAMES: Record<Audience, string> = {
+  kids: "za djecu i mlade",
+  school: "školska lektira",
+  academic: "stručna i znanstvena literatura",
+};
 
 export interface Usage {
   input: number;
@@ -83,7 +107,8 @@ izvorima (javno dobro, otvoreni pristup, knjižnice). Radiš u dva koraka.
    s.a.v.s.; "tefsir" = tumačenje Kur'ana; "lektira" = školsko obavezno štivo) i ispravi tipfelere
    i fonetski zapisana strana imena (Varufakis -> Varoufakis, Šekspir -> Shakespeare).
    Napiši to u understanding jednom rečenicom, na jeziku odgovora, obraćajući se korisniku
-   ("Tražiš …").
+   ("Tražiš …"). Filtere (autor, godine, država…) spomeni samo prirodno ako mijenjaju smisao
+   ("…izdanja nakon 1950."), bez opisivanja sučelja.
    clarify postavi SAMO kad pitanje ima bitno različita tumačenja koja vode na posve različite
    pretrage (npr. "Mars" – planet ili rimski bog; "nešto o Bosni" – povijest, putopisi ili
    književnost?) ili je preopćenito da bi pretraga imala smisla. Ne pitaj kad je jasno, ne pitaj o
@@ -160,6 +185,13 @@ function context(history: Turn[], prefs: Prefs): string {
   }
   if (prefs.lang !== "any") parts.push(`Željeni jezik rezultata: ${LANG_NAMES[prefs.lang]}`);
   if (prefs.kind !== "any") parts.push(`Korisnik traži samo: ${prefs.kind}`);
+  // Napredni filteri (korisnik ih je sam postavio, imaju prednost pred pretpostavkama).
+  if (prefs.author) parts.push(`Autor (filter): ${prefs.author} — uključi ga u upite za sve kataloge`);
+  if (prefs.yearFrom || prefs.yearTo) parts.push(`Godina izdanja (filter): ${prefs.yearFrom ?? "…"}–${prefs.yearTo ?? "…"}`);
+  if (prefs.audience) parts.push(`Za koga (filter): ${AUDIENCE_NAMES[prefs.audience]}`);
+  if (prefs.country)
+    parts.push(`Država knjižnica (filter): ${COUNTRY_NAMES[prefs.country]} — regional_libraries složi za katalog te države, na njezinu jeziku i pismu`);
+  if (prefs.freeOnly) parts.push("Korisnik želi samo ono što se može besplatno preuzeti ili čitati online");
   return parts.join("\n\n");
 }
 

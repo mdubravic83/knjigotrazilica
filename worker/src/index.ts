@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { AiRefusal, makeClient, plan, summarize, type Prefs, type Turn, type Usage } from "./ai";
+import { AiRefusal, makeClient, plan, summarize, type Audience, type Country, type Prefs, type Turn, type Usage } from "./ai";
 import { CITY_LIBS, libraryLinks, searchAll, type Item } from "./sources";
 import { sendWeekly } from "./report";
 
@@ -165,7 +165,22 @@ function parsePrefs(v: unknown): Prefs {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const lang = ["hr", "en", "de"].includes(String(o.lang)) ? (o.lang as Prefs["lang"]) : "any";
   const kind = ["books", "articles", "audio"].includes(String(o.kind)) ? (o.kind as Prefs["kind"]) : "any";
-  return { lang, kind };
+  const p: Prefs = { lang, kind };
+  // Napredni filteri: dodaju se samo kad su postavljeni (ključ predmemorije ostaje isti za obična pitanja).
+  const author = typeof o.author === "string" ? o.author.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  if (author.length >= 2) p.author = author;
+  const year = (v: unknown) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1000 && n <= 2100 ? n : undefined;
+  };
+  const yf = year(o.yearFrom), yt = year(o.yearTo);
+  if (yf) p.yearFrom = yf;
+  if (yt) p.yearTo = yt;
+  if (p.yearFrom && p.yearTo && p.yearFrom > p.yearTo) [p.yearFrom, p.yearTo] = [p.yearTo, p.yearFrom];
+  if (["hr", "ba", "rs", "me", "si", "mk", "world"].includes(String(o.country))) p.country = o.country as Country;
+  if (["kids", "school", "academic"].includes(String(o.audience))) p.audience = o.audience as Audience;
+  if (o.freeOnly === true) p.freeOnly = true;
+  return p;
 }
 
 const LANG_CODES: Record<Exclude<Prefs["lang"], "any">, RegExp> = {
@@ -291,10 +306,17 @@ export default {
       // Prednost: željeni jezik, zatim slobodna preuzimanja, pa posudba, pa katalog.
       const rank: Record<Item["access"], number> = { download: 0, read_online: 1, borrow: 2, catalog: 3 };
       const langRe = prefs.lang !== "any" ? LANG_CODES[prefs.lang] : null;
-      const score = (it: Item) => rank[it.access] + (langRe && !(it.language && langRe.test(it.language)) ? 4 : 0);
+      const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
+      const authorWords = prefs.author ? fold(prefs.author).split(/[^a-z0-9]+/).filter((w) => w.length > 2) : [];
+      const byAuthor = (it: Item) => authorWords.length > 0 && authorWords.some((w) => fold(it.authors.join(" ")).includes(w));
+      const score = (it: Item) =>
+        rank[it.access] + (langRe && !(it.language && langRe.test(it.language)) ? 4 : 0) + (authorWords.length && !byAuthor(it) ? 3 : 0);
+      const inYears = (it: Item) => !it.year || ((!prefs.yearFrom || it.year >= prefs.yearFrom) && (!prefs.yearTo || it.year <= prefs.yearTo));
+      const freeOk = (it: Item) => !prefs.freeOnly || it.access === "download" || it.access === "read_online";
       const seen = new Set<string>();
       const items = results
         .flatMap((r) => r.items)
+        .filter((it) => inYears(it) && freeOk(it))
         .filter((it) => {
           const k = `${it.title.toLowerCase().replace(/\W+/g, " ").trim()}|${it.year ?? ""}`;
           if (seen.has(k)) return false;
@@ -314,7 +336,7 @@ export default {
         picks: a.picks.map((pk) => ({ ...items[pk.id], reason: pk.reason })),
         // Samo zapisi koje je AI ocijenio relevantnima (izvori vraćaju i nevezano, npr. Wikisource full-text).
         others: a.related.map((i) => items[i]).slice(0, 20),
-        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks({ hr: libTerm, regional: Q.regional_libraries[0], world: Q.worldcat }, city) : [],
+        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks({ hr: libTerm, regional: Q.regional_libraries[0], world: Q.worldcat }, city, prefs.country) : [],
         sources: results.map((r) => ({ source: r.source, count: r.items.length, error: r.error })),
       };
       ctx.waitUntil(

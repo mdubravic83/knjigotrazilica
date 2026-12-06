@@ -349,23 +349,43 @@ export interface LibraryQueries {
   world: string;
 }
 
+// COBISS+ skupni katalozi (svaki pokriva knjižnice cijele države).
+const COBISS: Record<string, { name: string; path: string }> = {
+  ba: { name: "COBISS+ Bosna i Hercegovina", path: "bh/bs" },
+  rs: { name: "COBISS+ Srbija", path: "sr/sr" },
+  me: { name: "COBISS+ Crna Gora", path: "cg/cnr" },
+  si: { name: "COBISS+ Slovenija", path: "si/sl" },
+  mk: { name: "COBISS+ Sjeverna Makedonija", path: "mk/mk" },
+};
+
 // term = upit kojim je poveznica složena (stranica ga prikazuje kad se razlikuje od glavnog).
-export function libraryLinks(lq: LibraryQueries, city?: string) {
+// mine: "city" = knjižnica odabranog grada, "country" = katalog odabrane države.
+export function libraryLinks(lq: LibraryQueries, city?: string, country?: string) {
   const hr = enc(lq.hr);
   const rg = enc(lq.regional);
   const wd = enc(lq.world);
-  const mine = city && CITY_LIBS[city] ? [{ name: CITY_LIBS[city].name, url: zaki(CITY_LIBS[city].host, hr), mine: true, term: lq.hr }] : [];
-  const big = ["zagreb", "rijeka", "split"]
-    .filter((c) => c !== city)
-    .map((c) => ({ name: CITY_LIBS[c].name, url: zaki(CITY_LIBS[c].host, hr), term: lq.hr }));
-  return [
-    ...mine,
+  type Link = { name: string; url: string; term: string; mine?: "city" | "country" };
+  const cityLib: Link[] = city && CITY_LIBS[city] ? [{ name: CITY_LIBS[city].name, url: zaki(CITY_LIBS[city].host, hr), mine: "city", term: lq.hr }] : [];
+  const croatia: Link[] = [
     { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${hr}`, term: lq.hr },
     { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${hr}`, term: lq.hr },
-    ...big,
-    { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${rg}`, term: lq.regional },
-    { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${rg}`, term: lq.regional },
-    { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${wd}`, term: lq.world },
+    ...["zagreb", "rijeka", "split"]
+      .filter((c) => c !== city)
+      .map((c) => ({ name: CITY_LIBS[c].name, url: zaki(CITY_LIBS[c].host, hr), term: lq.hr })),
   ];
+  const cobiss = (id: string, mine?: boolean): Link => ({
+    name: COBISS[id].name,
+    url: `https://plus.cobiss.net/cobiss/${COBISS[id].path}/bib/search?q=${rg}`,
+    term: lq.regional,
+    ...(mine ? { mine: "country" as const } : {}),
+  });
+  const world: Link = { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${wd}`, term: lq.world };
+
+  if (country && COBISS[country]) {
+    const rest = ["ba", "rs"].filter((c) => c !== country).map((c) => cobiss(c));
+    return [cobiss(country, true), ...cityLib, ...croatia.slice(0, 2), ...rest, world];
+  }
+  if (country === "world") return [{ ...world, mine: "country" as const }, ...cityLib, ...croatia.slice(0, 2), cobiss("ba"), cobiss("rs")];
+  return [...cityLib, ...croatia, cobiss("ba"), cobiss("rs"), world];
 }
 

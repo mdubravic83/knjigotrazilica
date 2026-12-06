@@ -177,6 +177,24 @@ body.has-answer h1{font-size:clamp(24px,4vw,32px);margin-bottom:14px}
 #dlnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;margin:8px 0 0;font-size:15px}
 h2{font:700 22px/1.2 Newsreader,Georgia,serif;margin:28px 0 4px}
 .drawer>p{color:var(--muted);margin:0 0 12px;font-size:15px}
+.advbtn{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;font:600 14px "Public Sans",sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.advbtn .cnt{background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:12px;min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 6px}
+.advbtn .cnt[hidden]{display:none}
+.advbtn.on{border-color:var(--accent)}
+#advForm{display:flex;flex-direction:column;gap:14px}
+#advForm label,#advForm fieldset{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;margin:0}
+#advForm fieldset{border:0;padding:0}
+#advForm legend{padding:0;margin-bottom:6px}
+#advForm input[type=text],#advForm input[type=number],#advForm select{font:16px "Public Sans",sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+#advForm input:disabled{opacity:.55}
+#advForm .yrs{display:flex;align-items:center;gap:8px;font-weight:500}
+#advForm .yrs input{flex:1}
+#advForm .note{font-weight:400;font-size:13px;color:var(--muted);margin:0}
+#advForm label.chk{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500}
+#advForm label.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+#advForm .row2{display:flex;gap:10px}
+#advForm .row2 button{flex:1}
+#advForm .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .citysel{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 12px;font-size:15px;font-weight:600}
 .citysel label{display:flex;align-items:center;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
@@ -264,7 +282,7 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
       <div class="prefs">
         <select id="fKind" data-ta="kind.aria"><option value="any" data-t="kind.any">Sve vrste</option><option value="books" data-t="kind.books">Knjige</option><option value="articles" data-t="kind.articles">Članci i radovi</option><option value="audio" data-t="kind.audio">Zvučne knjige</option></select>
         <select id="fLang" data-ta="lang.aria"><option value="any" data-t="lang.any">Svi jezici</option><option value="hr" data-t="lang.hr">Hrvatski / bosanski / srpski</option><option value="en" data-t="lang.en">Engleski</option><option value="de" data-t="lang.de">Njemački</option></select>
-        <select id="fCity" class="city-select" data-ta="city.aria"></select>
+        <button type="button" id="advBtn" class="advbtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="adv.btn">Napredno</span><span id="advCount" class="cnt" hidden></span></button>
       </div>
     </form>
     <ul class="promises" data-ta="promises.aria">
@@ -329,6 +347,21 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
   <form method="dialog"><button class="close" data-t="ok">U redu</button></form>
 </dialog>
 
+<dialog id="advDlg" class="wide" aria-labelledby="advTitle">
+  <h3 id="advTitle" data-t="adv.title">Napredna pretraga</h3>
+  <form id="advForm" method="dialog" autocomplete="off">
+    <p class="note" data-t="adv.intro">Suzi AI pretragu. Filteri vrijede za sljedeća pitanja dok ih ne očistiš.</p>
+    <label><span data-t="adv.author">Autor</span><input type="text" id="aAuthor" maxlength="80" data-tp="adv.authorph" placeholder="npr. Ivo Andrić"></label>
+    <label><span data-t="adv.country">Država (za knjižnice)</span><select id="aCountry">
+      <option value="" data-t="c.any">Bilo koja</option><option value="hr" data-t="c.hr">Hrvatska</option><option value="ba" data-t="c.ba">Bosna i Hercegovina</option><option value="rs" data-t="c.rs">Srbija</option><option value="me" data-t="c.me">Crna Gora</option><option value="si" data-t="c.si">Slovenija</option><option value="mk" data-t="c.mk">Sjeverna Makedonija</option><option value="world" data-t="c.world">Druga država (WorldCat)</option></select></label>
+    <label><span data-t="adv.city">Grad (gradska knjižnica)</span><input type="text" id="aCity" list="cityList" data-tp="adv.cityph" placeholder="Počni pisati, npr. Rijeka"><datalist id="cityList"></datalist><p class="note" id="aCityNote"></p></label>
+    <fieldset><legend data-t="adv.years">Godina izdanja</legend><div class="yrs"><input type="number" id="aYFrom" min="1000" max="2100" inputmode="numeric" data-ta="adv.from" aria-label="od" data-tp="adv.from" placeholder="od"><span>–</span><input type="number" id="aYTo" min="1000" max="2100" inputmode="numeric" data-ta="adv.to" aria-label="do" data-tp="adv.to" placeholder="do"></div></fieldset>
+    <label><span data-t="adv.aud">Za koga</span><select id="aAud"><option value="" data-t="aud.any">Za sve</option><option value="kids" data-t="aud.kids">Djeca i mladi</option><option value="school" data-t="aud.school">Školska lektira</option><option value="academic" data-t="aud.academic">Stručno i znanstveno</option></select></label>
+    <label class="chk"><input type="checkbox" id="aFree"><span data-t="adv.free">Samo ono što se može besplatno preuzeti ili čitati online</span></label>
+    <div class="row2"><button type="button" id="advClear" data-t="adv.clear">Očisti</button><button type="submit" class="primary" data-t="adv.apply">Primijeni</button></div>
+  </form>
+</dialog>
+
 <dialog id="shelfDlg" class="wide" aria-labelledby="shelfTitle">
   <h3 id="shelfTitle" data-t="shelf.title">Moja polica</h3>
   <div id="shelfBody"></div>
@@ -349,6 +382,7 @@ const T={hr:{
 "ask.aria":"Tvoje pitanje","ask.ph":"npr. Grimmove bajke kao zvučna knjiga","ask.btn":"Pitaj",
 "kind.aria":"Vrsta","kind.any":"Sve vrste","kind.books":"Knjige","kind.articles":"Članci i radovi","kind.audio":"Zvučne knjige",
 "lang.aria":"Jezik","lang.any":"Svi jezici","lang.hr":"Hrvatski / bosanski / srpski","lang.en":"Engleski","lang.de":"Njemački",
+"adv.btn":"Napredno","adv.title":"Napredna pretraga","adv.intro":"Suzi AI pretragu. Filteri vrijede za sljedeća pitanja dok ih ne očistiš.","adv.author":"Autor","adv.authorph":"npr. Ivo Andrić","adv.country":"Država (za knjižnice)","adv.city":"Grad (gradska knjižnica)","adv.cityph":"Počni pisati, npr. Rijeka","adv.cityhr":"Gradske kataloge imamo za {n} hrvatskih gradova; odaberi s popisa.","adv.cityok":"Pretražit ćemo i katalog: {lib}.","adv.cityunknown":"Za taj grad još nemamo katalog, pa koristimo državne kataloge.","adv.citycobiss":"COBISS pretražuje knjižnice cijele države odjednom. Otvori naslov u rezultatu i vidjet ćeš koja ga knjižnica u tvom gradu ima.","adv.cityworld":"WorldCat pretražuje knjižnice cijelog svijeta. Kod naslova upiši svoju lokaciju i vidjet ćeš najbliže knjižnice.","adv.years":"Godina izdanja","adv.from":"od","adv.to":"do","adv.aud":"Za koga","aud.any":"Za sve","aud.kids":"Djeca i mladi","aud.school":"Školska lektira","aud.academic":"Stručno i znanstveno","adv.free":"Samo ono što se može besplatno preuzeti ili čitati online","adv.clear":"Očisti","adv.apply":"Primijeni","c.any":"Bilo koja","c.hr":"Hrvatska","c.ba":"Bosna i Hercegovina","c.rs":"Srbija","c.me":"Crna Gora","c.si":"Slovenija","c.mk":"Sjeverna Makedonija","c.world":"Druga država (WorldCat)","ai.mycountry":"tvoja država",
 "city.aria":"Moj grad","city.none":"📍 Moj grad","city.label":"Moj grad","city.pick":"odaberi","city.mine":"★ tvoj grad",
 "promises.aria":"Obećanja","pr.safe":"Sigurno i anonimno","pr.free":"Potpuno besplatno","pr.legal":"Samo legalni izvori","pr.ads":"Bez reklama i praćenja","ex.label":"Probaj npr.:",
 "cat.summary":"Pretraži pojedinačne knjižnice i kataloge","cat.label":"Naslov, autor ili tema","cat.ph":"npr. Na Drini ćuprija, Marulić",
@@ -409,6 +443,7 @@ const T={hr:{
 "ask.aria":"Your question","ask.ph":"e.g. Grimm fairy tales audiobook","ask.btn":"Ask",
 "kind.aria":"Type","kind.any":"All types","kind.books":"Books","kind.articles":"Articles & papers","kind.audio":"Audiobooks",
 "lang.aria":"Language","lang.any":"All languages","lang.hr":"Croatian / Bosnian / Serbian","lang.en":"English","lang.de":"German",
+"adv.btn":"Advanced","adv.title":"Advanced search","adv.intro":"Narrow the AI search. Filters apply to your next questions until you clear them.","adv.author":"Author","adv.authorph":"e.g. Ivo Andrić","adv.country":"Country (for libraries)","adv.city":"City (public library)","adv.cityph":"Start typing, e.g. Rijeka","adv.cityhr":"We have city catalogues for {n} Croatian cities; pick one from the list.","adv.cityok":"We will also search: {lib}.","adv.cityunknown":"We don't have a catalogue for that city yet, so we use the national catalogues.","adv.citycobiss":"COBISS searches the libraries of the whole country at once. Open a title in the results to see which library in your city has it.","adv.cityworld":"WorldCat searches libraries worldwide. Enter your location on a title to see the nearest libraries.","adv.years":"Publication year","adv.from":"from","adv.to":"to","adv.aud":"Audience","aud.any":"Everyone","aud.kids":"Children and teens","aud.school":"School reading list","aud.academic":"Academic and professional","adv.free":"Only things you can download or read online for free","adv.clear":"Clear","adv.apply":"Apply","c.any":"Any","c.hr":"Croatia","c.ba":"Bosnia and Herzegovina","c.rs":"Serbia","c.me":"Montenegro","c.si":"Slovenia","c.mk":"North Macedonia","c.world":"Another country (WorldCat)","ai.mycountry":"your country",
 "city.aria":"My city","city.none":"📍 My city","city.label":"My city","city.pick":"choose","city.mine":"★ your city",
 "promises.aria":"Promises","pr.safe":"Safe and anonymous","pr.free":"Completely free","pr.legal":"Legal sources only","pr.ads":"No ads, no tracking","ex.label":"Try for example:",
 "cat.summary":"Search individual libraries and catalogues","cat.label":"Title, author or topic","cat.ph":"e.g. The Bridge on the Drina, Marulić",
@@ -574,7 +609,7 @@ function setLang(l){lang=l==="en"?"en":"hr";store.set("kt-lang",lang);applyStati
 $("#langBtn").addEventListener("click",()=>setLang(lang==="hr"?"en":"hr"));
 applyStatic();saveShelf();
 
-return {store,esc,t,get lang(){return lang},get city(){return city},cityObj,CITIES,zakiSearch,toggleShelf,onShelf,openDlg,safe};
+return {store,esc,t,get lang(){return lang},get city(){return city},cityObj,setCity,cityOptions,CITIES,zakiSearch,toggleShelf,onShelf,openDlg,safe};
 })();
 </script>
 
@@ -670,7 +705,7 @@ function render(){
       </article>`).join("")}</div></div>`).join("");
   // popuni izbornik grada u ladici
   const sel=$("#drawers .city-select");
-  if(sel){sel.innerHTML=$("#fCity").innerHTML;sel.value=KT.city}
+  if(sel){sel.innerHTML=KT.cityOptions();sel.value=KT.city}
 }
 function renderRecent(){
   const el=$("#recent");
@@ -711,7 +746,55 @@ if(!API){$("#askForm").hidden=true}
 
 // --- filteri (pamte se u pregledniku) ---
 for(const id of ["fKind","fLang"]){const v=store.get("kt-"+id);if(v&&[...$("#"+id).options].some(o=>o.value===v))$("#"+id).value=v;$("#"+id).addEventListener("change",e=>store.set("kt-"+id,e.target.value))}
-const prefs=()=>({kind:$("#fKind").value,lang:$("#fLang").value});
+// --- napredna pretraga (dijalog) ---
+// Država se pamti u pregledniku (kao grad); autor, godine, publika i "samo besplatno" vrijede do čišćenja ili zatvaranja stranice.
+const ADV={author:"",yearFrom:"",yearTo:"",country:"",audience:"",freeOnly:false};
+{const c=KT.store.get("kt-country");if(["hr","ba","rs","me","si","mk","world"].includes(c))ADV.country=c}
+const foldS=x=>String(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase().trim();
+function advCount(){return [ADV.author,ADV.yearFrom||ADV.yearTo,ADV.country,KT.city,ADV.audience,ADV.freeOnly].filter(Boolean).length}
+function advButton(){const n=advCount(),c=$("#advCount");c.hidden=!n;c.textContent=n;$("#advBtn").classList.toggle("on",!!n)}
+function cityNote(){
+  const co=$("#aCountry").value,inp=$("#aCity"),note=$("#aCityNote"),t=KT.t;
+  const hrOk=!co||co==="hr";
+  inp.disabled=!hrOk;
+  if(!hrOk){inp.value="";note.textContent=co==="world"?t("adv.cityworld"):t("adv.citycobiss");return}
+  const v=foldS(inp.value),m=KT.CITIES.find(c=>foldS(c.c)===v);
+  note.textContent=!v?t("adv.cityhr").replace("{n}",KT.CITIES.length):m?t("adv.cityok").replace("{lib}",m.n):t("adv.cityunknown");
+}
+function fillAdv(){
+  $("#cityList").innerHTML=[...KT.CITIES].sort((a,b)=>a.c.localeCompare(b.c,"hr")).map(c=>`<option value="${KT.esc(c.c)}"></option>`).join("");
+  $("#aAuthor").value=ADV.author;$("#aYFrom").value=ADV.yearFrom;$("#aYTo").value=ADV.yearTo;
+  $("#aCountry").value=ADV.country;$("#aAud").value=ADV.audience;$("#aFree").checked=ADV.freeOnly;
+  const c=KT.cityObj();$("#aCity").value=c?c.c:"";cityNote();
+}
+$("#advBtn").addEventListener("click",()=>{fillAdv();KT.openDlg("advDlg")});
+$("#aCity").addEventListener("input",cityNote);
+$("#aCountry").addEventListener("change",cityNote);
+$("#advForm").addEventListener("submit",()=>{
+  const yr=v=>{const n=parseInt(v,10);return n>=1000&&n<=2100?String(n):""};
+  ADV.author=$("#aAuthor").value.trim().slice(0,80);
+  ADV.yearFrom=yr($("#aYFrom").value);ADV.yearTo=yr($("#aYTo").value);
+  ADV.audience=$("#aAud").value;ADV.freeOnly=$("#aFree").checked;
+  ADV.country=$("#aCountry").value;
+  if(ADV.country)KT.store.set("kt-country",ADV.country);else KT.store.del("kt-country");
+  // grad postoji samo za hrvatske kataloge; odabir grada znači i Hrvatsku
+  const v=foldS($("#aCity").value),m=(!ADV.country||ADV.country==="hr")&&KT.CITIES.find(c=>foldS(c.c)===v);
+  KT.setCity(m?m.id:"");
+  advButton();
+});
+$("#advClear").addEventListener("click",()=>{
+  Object.assign(ADV,{author:"",yearFrom:"",yearTo:"",country:"",audience:"",freeOnly:false});
+  KT.store.del("kt-country");KT.setCity("");fillAdv();advButton();
+});
+document.addEventListener("kt-city",advButton);
+document.addEventListener("kt-lang",()=>{if($("#advDlg").open)cityNote()});
+advButton();
+const prefs=()=>{
+  const p={kind:$("#fKind").value,lang:$("#fLang").value};
+  if(ADV.author)p.author=ADV.author;if(ADV.yearFrom)p.yearFrom=+ADV.yearFrom;if(ADV.yearTo)p.yearTo=+ADV.yearTo;
+  if(ADV.country)p.country=ADV.country;if(ADV.audience)p.audience=ADV.audience;if(ADV.freeOnly)p.freeOnly=true;
+  return p;
+};
 
 // --- razgovor ---
 let thread=[]; // {q, data|null, error|null}
@@ -746,7 +829,7 @@ function body(d,last){
     const swap=u=>base&&cur!==base?u.split(encodeURIComponent(base)).join(encodeURIComponent(cur)):u;
     h+=`<div class="libs"><strong>${esc(t("ai.borrow"))}</strong> <button type="button" class="linkbtn" data-open="lendDlg">${esc(t("lend.short"))}</button>`+
       (base?`<div class="libterm">${esc(t("ai.libterm"))} ${terms.length>1?terms.map(x=>`<button type="button" class="chip" data-libterm="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join(""):`<b>${esc(cur)}</b>`}</div>`:"<br>")+
-      d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(swap(l.url))}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t("ai.mine"))+")":""}${l.term&&l.term!==base?` <span class="lq">· ${esc(l.term)}</span>`:""} ↗</a>`:"").join("")+`</div>`;
+      d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(swap(l.url))}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t(l.mine==="country"?"ai.mycountry":"ai.mine"))+")":""}${l.term&&l.term!==base?` <span class="lq">· ${esc(l.term)}</span>`:""} ↗</a>`:"").join("")+`</div>`;
   }
   if(d.others&&d.others.length)h+=`<details class="more"><summary>${esc(t("ai.others"))} (${d.others.length})</summary><ul>${d.others.map(o=>{const u=safe(o.download)||safe(o.url);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(o.title)}</a>`:esc(o.title)} <span class="meta">· ${esc(o.source)} · ${esc(acc(o.access))}</span></li>`}).join("")}</ul></details>`;
   if(d.sources)h+=`<div class="status">${esc(t("ai.sources"))} ${d.sources.map(s=>esc(s.source)+" "+(s.error?esc(t("ai.down")):s.count)).join(" · ")}</div>`;
