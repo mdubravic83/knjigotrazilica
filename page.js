@@ -43,3 +43,12 @@
   });
   applyTheme(theme);
 })();
+
+// Gumb "Kopiraj" (IBAN): kopira vrijednost iz data-copy.
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-copy]");
+  if (!b) return;
+  var v = b.getAttribute("data-copy"), old = b.textContent;
+  function done() { b.textContent = b.getAttribute("data-done") || "OK"; setTimeout(function () { b.textContent = old; }, 1800); }
+  if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, function () {}); 
+});

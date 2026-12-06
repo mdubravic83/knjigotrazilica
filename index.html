@@ -215,6 +215,9 @@ h2{font:700 22px/1.2 Newsreader,Georgia,serif;margin:28px 0 4px}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;margin-top:40px;padding-block:24px calc(24px + env(safe-area-inset-bottom,0px))}
 footer p{margin:0 0 8px}
 footer .story{color:var(--ink);font-size:15px;margin-bottom:12px}
+footer .footnav{font-weight:600;margin-bottom:12px}
+footer .footnav a{color:var(--ink);text-underline-offset:3px}
+footer .footnav a.sup{color:var(--accent)}
 footer .story b{font-family:Newsreader,Georgia,serif;font-size:17px}
 
 /* dijalozi */
@@ -321,12 +324,13 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
 <footer class="gut">
   <div class="col">
     <p class="story" data-th="brand.story"></p>
+    <p class="footnav"><a href="/o-projektu" data-t="nav.about">O projektu</a> · <a href="/plan-razvoja" data-t="nav.road">Plan razvoja</a> · <a class="sup" href="/podrzi" data-t="nav.support">Podrži i sudjeluj</a> · <a href="https://github.com/mdubravic83/knjigotrazilica" data-t="nav.code">Otvoreni kod</a></p>
     <p data-t="foot.legal">Svi izvori su legalni: javno dobro (autori umrli prije više od 70 godina), otvoreni pristup ili posudba kroz knjižnicu. Za novije knjige najbolji je put knjižnica: gradska knjižnica u tvom gradu, NSK i BUKINET za Hrvatsku, COBISS+ za BiH i regiju, WorldCat za ostatak svijeta.</p>
     <p><button type="button" class="linkbtn" data-open="lendDlg" data-t="lend.link">Kako besplatno posuditi e-knjige i zvučne knjige u knjižnici?</button></p>
     <details class="terms-d">
       <summary data-t="terms.summary">Uvjeti korištenja i privatnost</summary>
       <ul data-th="terms.list">
-        <li><b>Besplatno i nekomercijalno.</b> Stranicu je napravio privatno jedan čovjek za prijatelje i obitelj. Ništa se ne naplaćuje, ništa se ne prodaje i nema oglasa.</li>
+        <li><b>Besplatno i nekomercijalno.</b> LibrIQ je projekt Instituta za medije. Korištenje je besplatno, ništa se ne prodaje i nema oglasa. Razvoj i održavanje podržavaju donacije (<a href="/podrzi">Podrži i sudjeluj</a>).</li>
       </ul>
     </details>
   </div>
@@ -383,7 +387,7 @@ const T={hr:{
 "ask.aria":"Tvoje pitanje","ask.ph":"npr. Grimmove bajke kao zvučna knjiga","ask.btn":"Pitaj",
 "kind.aria":"Vrsta","kind.any":"Sve vrste","kind.books":"Knjige","kind.articles":"Članci i radovi","kind.audio":"Zvučne knjige",
 "lang.aria":"Jezik","lang.any":"Svi jezici","lang.hr":"Hrvatski / bosanski / srpski","lang.en":"Engleski","lang.de":"Njemački",
-"adv.btn":"Napredno","adv.title":"Napredna pretraga","adv.intro":"Suzi AI pretragu. Filteri vrijede za sljedeća pitanja dok ih ne očistiš.","adv.author":"Autor","adv.authorph":"npr. Ivo Andrić","adv.country":"Država (za knjižnice)","adv.city":"Grad (gradska knjižnica)","adv.cityph":"Počni pisati, npr. Rijeka","adv.cityhr":"Gradske kataloge imamo za {n} hrvatskih gradova; odaberi s popisa.","adv.cityok":"Pretražit ćemo i katalog: {lib}.","adv.cityunknown":"Za taj grad još nemamo katalog, pa koristimo državne kataloge.","adv.citycobiss":"COBISS pretražuje knjižnice cijele države odjednom. Otvori naslov u rezultatu i vidjet ćeš koja ga knjižnica u tvom gradu ima.","adv.cityworld":"WorldCat pretražuje knjižnice cijelog svijeta. Kod naslova upiši svoju lokaciju i vidjet ćeš najbliže knjižnice.","adv.years":"Godina izdanja","adv.from":"od","adv.to":"do","adv.aud":"Za koga","aud.any":"Za sve","aud.kids":"Djeca i mladi","aud.school":"Školska lektira","aud.academic":"Stručno i znanstveno","adv.free":"Samo ono što se može besplatno preuzeti ili čitati online","adv.clear":"Očisti","adv.apply":"Primijeni","c.any":"Bilo koja","c.hr":"Hrvatska","c.ba":"Bosna i Hercegovina","c.rs":"Srbija","c.me":"Crna Gora","c.si":"Slovenija","c.mk":"Sjeverna Makedonija","c.world":"Druga država (WorldCat)","ai.mycountry":"tvoja država",
+"nav.about":"O projektu","nav.road":"Plan razvoja","nav.support":"Podrži i sudjeluj","nav.code":"Otvoreni kod","adv.btn":"Napredno","adv.title":"Napredna pretraga","adv.intro":"Suzi AI pretragu. Filteri vrijede za sljedeća pitanja dok ih ne očistiš.","adv.author":"Autor","adv.authorph":"npr. Ivo Andrić","adv.country":"Država (za knjižnice)","adv.city":"Grad (gradska knjižnica)","adv.cityph":"Počni pisati, npr. Rijeka","adv.cityhr":"Gradske kataloge imamo za {n} hrvatskih gradova; odaberi s popisa.","adv.cityok":"Pretražit ćemo i katalog: {lib}.","adv.cityunknown":"Za taj grad još nemamo katalog, pa koristimo državne kataloge.","adv.citycobiss":"COBISS pretražuje knjižnice cijele države odjednom. Otvori naslov u rezultatu i vidjet ćeš koja ga knjižnica u tvom gradu ima.","adv.cityworld":"WorldCat pretražuje knjižnice cijelog svijeta. Kod naslova upiši svoju lokaciju i vidjet ćeš najbliže knjižnice.","adv.years":"Godina izdanja","adv.from":"od","adv.to":"do","adv.aud":"Za koga","aud.any":"Za sve","aud.kids":"Djeca i mladi","aud.school":"Školska lektira","aud.academic":"Stručno i znanstveno","adv.free":"Samo ono što se može besplatno preuzeti ili čitati online","adv.clear":"Očisti","adv.apply":"Primijeni","c.any":"Bilo koja","c.hr":"Hrvatska","c.ba":"Bosna i Hercegovina","c.rs":"Srbija","c.me":"Crna Gora","c.si":"Slovenija","c.mk":"Sjeverna Makedonija","c.world":"Druga država (WorldCat)","ai.mycountry":"tvoja država",
 "city.aria":"Moj grad","city.none":"📍 Moj grad","city.label":"Moj grad","city.pick":"odaberi","city.mine":"★ tvoj grad",
 "promises.aria":"Obećanja","pr.safe":"Sigurno i anonimno","pr.free":"Potpuno besplatno","pr.legal":"Samo legalni izvori","pr.ads":"Bez reklama i praćenja","ex.label":"Probaj npr.:",
 "cat.summary":"Pretraži pojedinačne knjižnice i kataloge","cat.label":"Naslov, autor ili tema","cat.ph":"npr. Na Drini ćuprija, Marulić",
@@ -398,7 +402,7 @@ const T={hr:{
 "lend.link":"Kako besplatno posuditi e-knjige i zvučne knjige u knjižnici?",
 "lend.short":"Kako posuditi e-knjigu?",
 "terms.summary":"Uvjeti korištenja i privatnost",
-"terms.list":`<li><b>Besplatno i nekomercijalno.</b> Stranicu je napravio privatno jedan čovjek za prijatelje i obitelj. Ništa se ne naplaćuje, ništa se ne prodaje i nema oglasa.</li>
+"terms.list":`<li><b>Besplatno i nekomercijalno.</b> LibrIQ je projekt Instituta za medije. Korištenje je besplatno, ništa se ne prodaje i nema oglasa. Razvoj i održavanje podržavaju donacije (<a href="/podrzi">Podrži i sudjeluj</a>).</li>
 <li><b>Samo legalni izvori.</b> Pomoćnik nudi samo djela u javnom dobru, radove u otvorenom pristupu i knjižnične kataloge. Zaštićena djela upućuje na posudbu u knjižnici.</li>
 <li><b>Bez prijave i osobnih podataka.</b> Ne tražimo ime, email ni račun. Nema kolačića za praćenje ni analitike.</li>
 <li><b>Što se bilježi.</b> Tekst pitanja i broj pronađenih rezultata, bez imena i IP adrese, čuva se do 120 dana da vidimo što ljudi traže i gdje izvora nedostaje. Za dnevni limit od 20 pitanja koristi se jednosmjerni sažetak IP adrese koji se mijenja svaki dan i briše nakon 48 sati, pa se iz njega adresa ne može doznati.</li>
@@ -444,7 +448,7 @@ const T={hr:{
 "ask.aria":"Your question","ask.ph":"e.g. Grimm fairy tales audiobook","ask.btn":"Ask",
 "kind.aria":"Type","kind.any":"All types","kind.books":"Books","kind.articles":"Articles & papers","kind.audio":"Audiobooks",
 "lang.aria":"Language","lang.any":"All languages","lang.hr":"Croatian / Bosnian / Serbian","lang.en":"English","lang.de":"German",
-"adv.btn":"Advanced","adv.title":"Advanced search","adv.intro":"Narrow the AI search. Filters apply to your next questions until you clear them.","adv.author":"Author","adv.authorph":"e.g. Ivo Andrić","adv.country":"Country (for libraries)","adv.city":"City (public library)","adv.cityph":"Start typing, e.g. Rijeka","adv.cityhr":"We have city catalogues for {n} Croatian cities; pick one from the list.","adv.cityok":"We will also search: {lib}.","adv.cityunknown":"We don't have a catalogue for that city yet, so we use the national catalogues.","adv.citycobiss":"COBISS searches the libraries of the whole country at once. Open a title in the results to see which library in your city has it.","adv.cityworld":"WorldCat searches libraries worldwide. Enter your location on a title to see the nearest libraries.","adv.years":"Publication year","adv.from":"from","adv.to":"to","adv.aud":"Audience","aud.any":"Everyone","aud.kids":"Children and teens","aud.school":"School reading list","aud.academic":"Academic and professional","adv.free":"Only things you can download or read online for free","adv.clear":"Clear","adv.apply":"Apply","c.any":"Any","c.hr":"Croatia","c.ba":"Bosnia and Herzegovina","c.rs":"Serbia","c.me":"Montenegro","c.si":"Slovenia","c.mk":"North Macedonia","c.world":"Another country (WorldCat)","ai.mycountry":"your country",
+"nav.about":"About","nav.road":"Roadmap","nav.support":"Support & join","nav.code":"Open source","adv.btn":"Advanced","adv.title":"Advanced search","adv.intro":"Narrow the AI search. Filters apply to your next questions until you clear them.","adv.author":"Author","adv.authorph":"e.g. Ivo Andrić","adv.country":"Country (for libraries)","adv.city":"City (public library)","adv.cityph":"Start typing, e.g. Rijeka","adv.cityhr":"We have city catalogues for {n} Croatian cities; pick one from the list.","adv.cityok":"We will also search: {lib}.","adv.cityunknown":"We don't have a catalogue for that city yet, so we use the national catalogues.","adv.citycobiss":"COBISS searches the libraries of the whole country at once. Open a title in the results to see which library in your city has it.","adv.cityworld":"WorldCat searches libraries worldwide. Enter your location on a title to see the nearest libraries.","adv.years":"Publication year","adv.from":"from","adv.to":"to","adv.aud":"Audience","aud.any":"Everyone","aud.kids":"Children and teens","aud.school":"School reading list","aud.academic":"Academic and professional","adv.free":"Only things you can download or read online for free","adv.clear":"Clear","adv.apply":"Apply","c.any":"Any","c.hr":"Croatia","c.ba":"Bosnia and Herzegovina","c.rs":"Serbia","c.me":"Montenegro","c.si":"Slovenia","c.mk":"North Macedonia","c.world":"Another country (WorldCat)","ai.mycountry":"your country",
 "city.aria":"My city","city.none":"📍 My city","city.label":"My city","city.pick":"choose","city.mine":"★ your city",
 "promises.aria":"Promises","pr.safe":"Safe and anonymous","pr.free":"Completely free","pr.legal":"Legal sources only","pr.ads":"No ads, no tracking","ex.label":"Try for example:",
 "cat.summary":"Search individual libraries and catalogues","cat.label":"Title, author or topic","cat.ph":"e.g. The Bridge on the Drina, Marulić",
@@ -459,7 +463,7 @@ const T={hr:{
 "lend.link":"How to borrow e-books and audiobooks from a library for free",
 "lend.short":"How to borrow an e-book",
 "terms.summary":"Terms of use and privacy",
-"terms.list":`<li><b>Free and non-commercial.</b> This site was made privately by one person for friends and family. Nothing is charged or sold, and there are no ads.</li>
+"terms.list":`<li><b>Free and non-commercial.</b> LibrIQ is a project of Institut za medije (Institute for Media). It is free to use, nothing is sold and there are no ads. Development and running costs are covered by donations (<a href="/podrzi">Support &amp; join</a>).</li>
 <li><b>Legal sources only.</b> The assistant only offers public-domain works, open-access papers and library catalogues. For copyrighted works it points you to library lending.</li>
 <li><b>No sign-up, no personal data.</b> We don't ask for a name, email or account. No tracking cookies and no analytics.</li>
 <li><b>What is logged.</b> The question text and the number of results, without names or IP addresses, are kept for up to 120 days so we can see what people look for and where sources are missing. For the daily limit of 20 questions we use a one-way hash of the IP address that changes every day and is deleted after 48 hours, so the address cannot be recovered from it.</li>

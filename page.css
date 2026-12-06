@@ -53,3 +53,15 @@ li{margin:6px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding-block:24px 32px}
 footer a{color:var(--muted)}
 footer p{margin:0 0 8px}
+/* donacije */
+.bank{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px;font-size:16px}
+.bank dt{color:var(--muted);font-weight:600}
+.bank dd{margin:0;overflow-wrap:anywhere}
+.bank code{font:600 16px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px}
+.copy{font:600 13px "Public Sans",sans-serif;min-height:30px;padding:0 10px;margin-left:6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;vertical-align:1px}
+.codes{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:6px 0 8px}
+.codes figure{margin:0;flex:1 1 260px;max-width:440px}
+.codes figure.qr{flex:0 1 200px}
+.codes img{display:block;width:100%;height:auto;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--line);image-rendering:pixelated}
+.codes figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+@media (max-width:480px){.bank{grid-template-columns:1fr;gap:2px}.bank dd{margin-bottom:8px}}

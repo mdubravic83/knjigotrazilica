@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
 <title>Podrži i sudjeluj · LibrIQ</title>
 <meta name="description" content="Kako podržati LibrIQ donacijom ili se pridružiti projektu.">
 <link rel="canonical" href="https://libriq.eu/podrzi">
@@ -56,9 +55,20 @@ document.documentElement.lang=l})();
 
 <h2>Doniraj</h2>
 <p>Donacije prima <a href="https://institut-ime.hr">Institut za medije</a>, nositelj projekta, i koristi ih namjenski za razvoj i održavanje LibrIQ-a.</p>
-<div class="card">
+<div class="card pay">
   <h3>Uplata na račun</h3>
-  <p class="pending">Podaci za uplatu bit će objavljeni uskoro.</p>
+  <dl class="bank">
+    <dt>Primatelj</dt><dd>IME – Institut za medije<br>Petrovogorska 16A, 10000 Zagreb</dd>
+    <dt>IBAN</dt><dd><code id="iban-hr">HR90 2484 0081 1073 8885 0</code> <button type="button" class="copy" data-copy="HR9024840081107388850" data-done="Kopirano">Kopiraj</button></dd>
+    <dt>Banka</dt><dd>Raiffeisenbank Austria d.d., Zagreb · SWIFT/BIC <code>RZBHHR2X</code></dd>
+    <dt>Model i poziv na broj</dt><dd>HR99</dd>
+    <dt>Opis plaćanja</dt><dd>Donacija za LibrIQ</dd>
+    <dt>OIB</dt><dd>27105220463</dd>
+  </dl>
+  <div class="codes">
+    <figure><img src="img/donacija-hub3.png" alt="2D kod za plaćanje (HUB3) s podacima za donaciju" width="686" height="146"><figcaption>Skeniraj u mobilnom bankarstvu hrvatske banke (Uplatnica / Plati skeniranjem). Iznos upiši sam/a.</figcaption></figure>
+    <figure class="qr"><img src="img/donacija-epc.svg" alt="QR kod za SEPA uplatu (EPC)" width="180" height="180"><figcaption>Za banke u drugim zemljama EU (SEPA QR).</figcaption></figure>
+  </div>
   <h3>Kartica</h3>
   <p class="pending">Plaćanje karticom uskoro.</p>
 </div>
@@ -90,9 +100,20 @@ document.documentElement.lang=l})();
 
 <h2>Donate</h2>
 <p>Donations are received by <a href="https://institut-ime.hr">Institut za medije</a>, which runs the project, and are used specifically for developing and running LibrIQ.</p>
-<div class="card">
+<div class="card pay">
   <h3>Bank transfer</h3>
-  <p class="pending">Payment details coming soon.</p>
+  <dl class="bank">
+    <dt>Recipient</dt><dd>IME – Institut za medije<br>Petrovogorska 16A, 10000 Zagreb</dd>
+    <dt>IBAN</dt><dd><code id="iban-en">HR90 2484 0081 1073 8885 0</code> <button type="button" class="copy" data-copy="HR9024840081107388850" data-done="Copied">Copy</button></dd>
+    <dt>Bank</dt><dd>Raiffeisenbank Austria d.d., Zagreb · SWIFT/BIC <code>RZBHHR2X</code></dd>
+    <dt>Reference</dt><dd>HR99</dd>
+    <dt>Payment description</dt><dd>Donacija za LibrIQ (donation for LibrIQ)</dd>
+    <dt>OIB</dt><dd>27105220463</dd>
+  </dl>
+  <div class="codes">
+    <figure><img src="img/donacija-hub3.png" alt="HUB3 payment barcode with the donation details" width="686" height="146"><figcaption>Scan with a Croatian mobile banking app. Enter the amount yourself.</figcaption></figure>
+    <figure class="qr"><img src="img/donacija-epc.svg" alt="SEPA payment QR code (EPC)" width="180" height="180"><figcaption>For banks in other EU countries (SEPA QR).</figcaption></figure>
+  </div>
   <h3>Card</h3>
   <p class="pending">Card payments coming soon.</p>
 </div>
