@@ -241,7 +241,7 @@ export default {
     const prefs = parsePrefs(body.prefs);
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify(["v4", ui, question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
+    const norm = JSON.stringify(["v6", ui, question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);

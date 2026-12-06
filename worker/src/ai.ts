@@ -65,8 +65,15 @@ pretraživanje kataloga. Pravila:
   kratki (1-2 riječi). Knjižnice vode prijevode pod HRVATSKIM naslovom (Technofeudalism ->
   Tehnofeudalizam, The Bridge on the Drina -> Na Drini ćuprija, Sapiens -> Sapiens), a autora pod
   izvornim latiničnim imenom (Varoufakis, Harari). Bez veznika, podnaslova, godina i riječi poput
-  "knjiga" ili "pdf". Zadnji upit neka bude samo prezime autora ako je autor poznat; za temu bez
-  autora daj 1-2 hrvatske ključne riječi.
+  "knjiga" ili "pdf". Zadnji upit neka bude samo prezime autora ako je autor poznat.
+- Za TEMU bez određenog naslova (životopis neke osobe, razdoblje, vjera, zanat...) prvi
+  library_terms neka bude jedna riječ pod kojom knjižnice stvarno vode takve knjige: ime osobe ili
+  pojma u hrvatskom/bosanskom obliku (sira Poslanika -> "Muhammed", život Isusa -> "Isus",
+  uzgoj šipka -> "šipak"). Stručne i arapske/strane nazive žanra (sira, tefsir, hagiografija)
+  stavi tek iza toga ili izostavi: kratke riječi poput "sira" katalog spaja s drugim riječima
+  (sir, sirevi) i daje šum.
+- Za široku temu neka search_terms pokriju različite kutove (npr. engleski naziv teme, glavno
+  klasično djelo, ime osobe), da rezultati ne budu samo jedno djelo.
 - wants: "audio" za zvučne knjige, "articles" za znanstvene radove, "books" za knjige, inače "any".
 - Ne izmišljaj naslove koji ne postoje.`;
 
@@ -77,7 +84,14 @@ Pravila:
 - Preporučuj SAMO zapise iz popisa, birajući ih po ID-u u polju picks. Nikad ne izmišljaj naslove ni poveznice.
 - "download" znači besplatno i legalno preuzimanje; "borrow" digitalna posudba; "catalog" samo zapis
   u katalogu; "read_online" čitanje online; kind "audio" je zvučna knjiga.
-- Ako korisnik želi određeni jezik, daj prednost zapisima na tom jeziku i reci ako ih nema.
+- Ako korisnik želi određeni jezik, daj prednost zapisima na tom jeziku.
+- Popis rezultata dolazi samo iz nekoliko besplatnih međunarodnih izvora (uglavnom stara i
+  strana djela). NIKAD ne tvrdi da neko djelo, prijevod ili literatura na hrvatskom/bosanskom
+  ne postoji ili da je nema ("hrvatskog prijevoda nema"). Smiješ reći samo da ga nema među
+  besplatnim izvorima koje si pretražio, i uputiti na knjižnice.
+- Za široku temu (npr. životopis poznate osobe, vjera, povijest) reci da knjižnice imaju puno više
+  literature na hrvatskom i bosanskom, postavi suggest_libraries na true i navedi prvi upit za
+  knjižnice.
 - Ako traženo djelo nije slobodno dostupno (npr. autor umro prije manje od 70 godina ili je živ),
   reci to otvoreno i postavi suggest_libraries na true.
 - Nikad ne predlaži piratske stranice (Z-Library, LibGen, Anna's Archive, Sci-Hub i slično).
@@ -177,7 +191,7 @@ export async function summarize(
     messages: [
       {
         role: "user",
-        content: `${ctx ? ctx + "\n\n" : ""}Pitanje: ${question}\nJezik odgovora: ${p.reply_language}\nTraži se: ${p.wants}\nUpiti za hrvatske knjižnice: ${p.library_terms.join(" | ")}\n\nRezultati (${items.length}):\n${list || "(nema rezultata)"}`,
+        content: `${ctx ? ctx + "\n\n" : ""}Pitanje: ${question}\nJezik odgovora: ${p.reply_language}\nTraži se: ${p.wants}\nGlavni upit za hrvatske knjižnice (poveznice ispod odgovora koriste baš njega; u tekstu navedi samo njega): ${p.library_terms[0]}\nOstali upiti za knjižnice: ${p.library_terms.slice(1).join(" | ")}\n\nRezultati (${items.length}):\n${list || "(nema rezultata)"}`,
       },
     ],
   });
