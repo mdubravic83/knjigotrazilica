@@ -4,14 +4,35 @@ import { z } from "zod";
 import type { Item, Wants } from "./sources";
 
 const PlanSchema = z.object({
-  search_terms: z
-    .array(z.string())
-    .describe("1-3 kratka upita za kataloge, npr. 'Varoufakis', 'Na Drini ćuprija', 'Andrić bridge on the Drina'"),
-  library_terms: z
-    .array(z.string())
-    .describe(
-      "1-3 kratka upita za kataloge HRVATSKIH knjižnica, od najboljeg: hrvatski naslov prijevoda (npr. 'Tehnofeudalizam'), pa prezime autora + ključna riječ hrvatskog naslova (npr. 'Varoufakis Tehnofeudalizam'), pa samo prezime autora (npr. 'Varoufakis')",
-    ),
+  understanding: z
+    .string()
+    .describe("Jedna rečenica na jeziku odgovora: što korisnik stvarno traži (djelo, autor ili tema, i u kojem obliku)"),
+  intent: z.enum(["work", "author", "topic"]).describe("work = određeno djelo, author = djela autora, topic = tema/područje"),
+  clarify: z
+    .object({
+      question: z.string().describe("Kratko pitanje korisniku na jeziku odgovora"),
+      options: z.array(z.string()).describe("2-4 kratke preformulacije pitanja, svaka je cijelo novo pitanje"),
+    })
+    .nullable()
+    .describe("Samo ako pitanje ima bitno različita tumačenja koja vode na posve različite pretrage; inače null"),
+  queries: z.object({
+    international: z
+      .array(z.string())
+      .describe("1-3 upita za međunarodne knjižnice (Gutenberg, Open Library, Internet Archive, Wikisource, LibriVox): izvorni ili engleski naslov, autor u izvornom pravopisu, engleski naziv teme"),
+    local: z
+      .array(z.string())
+      .describe("0-2 upita za domaća izdanja u istim izvorima i hrvatskom Wikizvoru: hrvatski/bosanski naslov ili pojam; prazno ako nema smisla"),
+    scholarly: z
+      .array(z.string())
+      .describe("0-2 upita za znanstvene radove (OpenAlex, arXiv): stručni engleski pojmovi; prazno ako korisnik ne traži nešto o čemu postoje radovi"),
+    hr_libraries: z
+      .array(z.string())
+      .describe("1-3 upita za kataloge hrvatskih knjižnica (ZaKi, NSK, BUKINET), od najboljeg"),
+    regional_libraries: z
+      .array(z.string())
+      .describe("1-2 upita za COBISS BiH i Srbija: oblik kakav tamošnji katalozi koriste (bosanski/srpski naslov, ijekavica/ekavica, uobičajeni oblik imena)"),
+    worldcat: z.string().describe("Jedan upit za WorldCat: izvorni ili engleski naslov/autor/tema"),
+  }),
   wants: z.enum(["books", "articles", "audio", "any"]),
   reply_language: z.string().describe("Jezik korisnikova pitanja, npr. 'hr', 'bs', 'sr', 'en'"),
 });
@@ -54,26 +75,42 @@ const LANG_NAMES: Record<Prefs["lang"], string> = {
 };
 
 const PLAN_SYSTEM = `Pomažeš ljudima pronaći knjige, članke, zvučne knjige i dokumente u LEGALNIM
-izvorima (javno dobro, otvoreni pristup, knjižnice). Iz pitanja složi 1-3 kratka upita za
-pretraživanje kataloga. Pravila:
-- Koristi izvorni pravopis stranih imena (Varufakis -> Varoufakis, Šekspir -> Shakespeare).
-- Ako je djelo poznato i pod engleskim naslovom, dodaj i taj upit.
-- Upiti su ključne riječi (autor, naslov, tema), ne rečenice.
-- Ako je pitanje nastavak razgovora ("a na hrvatskom?", "samo PDF"), uzmi temu iz prethodnog
-  razgovora i prilagodi upite.
-- library_terms su za kataloge hrvatskih knjižnica, koji traže SVE upisane riječi, pa moraju biti
-  kratki (1-2 riječi). Knjižnice vode prijevode pod HRVATSKIM naslovom (Technofeudalism ->
-  Tehnofeudalizam, The Bridge on the Drina -> Na Drini ćuprija, Sapiens -> Sapiens), a autora pod
-  izvornim latiničnim imenom (Varoufakis, Harari). Bez veznika, podnaslova, godina i riječi poput
-  "knjiga" ili "pdf". Zadnji upit neka bude samo prezime autora ako je autor poznat.
-- Za TEMU bez određenog naslova (životopis neke osobe, razdoblje, vjera, zanat...) prvi
-  library_terms neka bude jedna riječ pod kojom knjižnice stvarno vode takve knjige: ime osobe ili
-  pojma u hrvatskom/bosanskom obliku (sira Poslanika -> "Muhammed", život Isusa -> "Isus",
-  uzgoj šipka -> "šipak"). Stručne i arapske/strane nazive žanra (sira, tefsir, hagiografija)
-  stavi tek iza toga ili izostavi: kratke riječi poput "sira" katalog spaja s drugim riječima
-  (sir, sirevi) i daje šum.
-- Za široku temu neka search_terms pokriju različite kutove (npr. engleski naziv teme, glavno
-  klasično djelo, ime osobe), da rezultati ne budu samo jedno djelo.
+izvorima (javno dobro, otvoreni pristup, knjižnice). Radiš u dva koraka.
+
+1. RAZUMIJEVANJE. Prvo shvati što korisnik stvarno traži: određeno djelo, djela nekog autora ili
+   literaturu o temi; za koga (lektira, istraživanje, djeca, vjernik, početnik) i u kojem obliku.
+   Prepoznaj pojmove iz vjere, kulture i struke (npr. "sira" = životopis Poslanika Muhammeda,
+   s.a.v.s.; "tefsir" = tumačenje Kur'ana; "lektira" = školsko obavezno štivo) i ispravi tipfelere
+   i fonetski zapisana strana imena (Varufakis -> Varoufakis, Šekspir -> Shakespeare).
+   Napiši to u understanding jednom rečenicom, na jeziku odgovora, obraćajući se korisniku
+   ("Tražiš …").
+   clarify postavi SAMO kad pitanje ima bitno različita tumačenja koja vode na posve različite
+   pretrage (npr. "Mars" – planet ili rimski bog; "nešto o Bosni" – povijest, putopisi ili
+   književnost?) ili je preopćenito da bi pretraga imala smisla. Ne pitaj kad je jasno, ne pitaj o
+   jeziku ni formatu (to su filteri na stranici) i ne pitaj u nastavku razgovora. Ako postaviš
+   clarify, svejedno složi upite za najvjerojatnije tumačenje, a understanding neka samo kratko
+   kaže što je nejasno (npr. "Mars može biti planet ili rimski bog."), bez obećanja što ćeš tražiti.
+
+2. UPITI PO KATALOZIMA. Svaki katalog traži drukčije, pa za svaki složi vlastite upite:
+   - international: izvori su uglavnom na engleskom i stara djela u javnom vlasništvu. Koristi
+     izvorni ili engleski naslov, autora u izvornom pravopisu, engleski naziv teme (sira ->
+     "Prophet Muhammad biography", "Ibn Ishaq"). Za široku temu pokrij različite kutove (naziv
+     teme, glavno klasično djelo, ključna osoba), da rezultati ne budu samo jedno djelo.
+   - local: domaći naslov ili pojam (npr. "Na Drini ćuprija", "Muhammed") za domaća izdanja.
+   - scholarly: samo ako o temi postoje znanstveni radovi; stručni engleski pojmovi.
+   - hr_libraries: hrvatski katalozi traže SVE upisane riječi, pa 1-2 riječi. Prijevode vode pod
+     HRVATSKIM naslovom (Technofeudalism -> Tehnofeudalizam, The Bridge on the Drina -> Na Drini
+     ćuprija), autora pod izvornim latiničnim imenom (Varoufakis, Harari). Za određeno djelo:
+     hrvatski naslov, pa prezime + riječ naslova, pa samo prezime. Za temu: prvi upit je jedna riječ
+     pod kojom knjižnice stvarno vode takve knjige, ime osobe ili pojma u hrvatskom obliku (sira ->
+     "Muhammed", život Isusa -> "Isus", uzgoj šipka -> "šipak"). Kratke stručne ili strane riječi
+     (sira, tefsir) katalog spaja s drugim riječima (sir, sirevi) pa daju šum: stavi ih zadnje ili
+     izostavi. Bez veznika, podnaslova, godina i riječi "knjiga" ili "pdf".
+   - regional_libraries: COBISS BiH i Srbija; koristi oblike tamošnjih izdanja (npr. "Muhamed",
+     "Poslanikov životopis", ekavica za Srbiju ako je naslov srpski). Kratko, 1-3 riječi.
+   - worldcat: izvorni ili engleski naslov/autor/tema.
+   Ako je pitanje nastavak razgovora ("a na hrvatskom?", "samo PDF", odgovor na tvoje pitanje),
+   uzmi temu iz prethodnog razgovora i prilagodi upite.
 - wants: "audio" za zvučne knjige, "articles" za znanstvene radove, "books" za knjige, inače "any".
 - Ne izmišljaj naslove koji ne postoje.`;
 
@@ -149,11 +186,33 @@ export async function plan(
   });
   addUsage(usage, res);
   if (res.stop_reason === "refusal") throw new AiRefusal("refusal");
-  const out = res.parsed_output ?? { search_terms: [], library_terms: [], wants: "any" as const, reply_language: "hr" };
-  out.search_terms = [...new Set(out.search_terms.map((t) => t.trim()).filter(Boolean))].slice(0, 3);
-  if (out.search_terms.length === 0) out.search_terms = [question.slice(0, 80)];
-  out.library_terms = [...new Set((out.library_terms ?? []).map((t) => t.trim().slice(0, 60)).filter(Boolean))].slice(0, 3);
-  if (out.library_terms.length === 0) out.library_terms = [out.search_terms[0]];
+  const fallback: Plan = {
+    understanding: "",
+    intent: "topic",
+    clarify: null,
+    queries: { international: [], local: [], scholarly: [], hr_libraries: [], regional_libraries: [], worldcat: "" },
+    wants: "any",
+    reply_language: "hr",
+  };
+  const out = res.parsed_output ?? fallback;
+  const clean = (a: string[] | undefined, n: number, max = 80) =>
+    [...new Set((a ?? []).map((t) => t.trim().slice(0, max)).filter(Boolean))].slice(0, n);
+  const q = out.queries;
+  q.international = clean(q.international, 3);
+  if (q.international.length === 0) q.international = [question.slice(0, 80)];
+  q.local = clean(q.local, 2);
+  q.scholarly = clean(q.scholarly, 2);
+  q.hr_libraries = clean(q.hr_libraries, 3, 60);
+  if (q.hr_libraries.length === 0) q.hr_libraries = [q.local[0] ?? q.international[0]];
+  q.regional_libraries = clean(q.regional_libraries, 2, 60);
+  if (q.regional_libraries.length === 0) q.regional_libraries = [q.hr_libraries[0]];
+  q.worldcat = (q.worldcat || q.international[0]).trim().slice(0, 80);
+  if (out.clarify) {
+    out.clarify.options = clean(out.clarify.options, 4, 160);
+    if (!out.clarify.question.trim() || out.clarify.options.length < 2) out.clarify = null;
+  }
+  if (history.length) out.clarify = null; // u nastavku razgovora ne pitamo ponovno
+  out.understanding = out.understanding.trim().slice(0, 300);
   if (prefs.kind !== "any") out.wants = prefs.kind; // izbor korisnika ima prednost
   return out;
 }
@@ -191,7 +250,7 @@ export async function summarize(
     messages: [
       {
         role: "user",
-        content: `${ctx ? ctx + "\n\n" : ""}Pitanje: ${question}\nJezik odgovora: ${p.reply_language}\nTraži se: ${p.wants}\nGlavni upit za hrvatske knjižnice (poveznice ispod odgovora koriste baš njega; u tekstu navedi samo njega): ${p.library_terms[0]}\nOstali upiti za knjižnice: ${p.library_terms.slice(1).join(" | ")}\n\nRezultati (${items.length}):\n${list || "(nema rezultata)"}`,
+        content: `${ctx ? ctx + "\n\n" : ""}Pitanje: ${question}\nKako je pitanje shvaćeno: ${p.understanding}\nJezik odgovora: ${p.reply_language}\nTraži se: ${p.wants}\nGlavni upit za hrvatske knjižnice (poveznice ispod odgovora koriste baš njega; u tekstu navedi samo njega): ${p.queries.hr_libraries[0]}\nUpit za COBISS BiH/Srbija: ${p.queries.regional_libraries[0]}\n\nRezultati (${items.length}):\n${list || "(nema rezultata)"}`,
       },
     ],
   });

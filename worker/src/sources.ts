@@ -255,26 +255,38 @@ async function librivox(q: string): Promise<Item[]> {
 
 export type Wants = "books" | "articles" | "audio" | "any";
 
+export interface SearchQueries {
+  international: string[];
+  local: string[];
+  scholarly: string[];
+}
+
+// Svaki izvor dobiva upite složene za njega (međunarodni naslovi, domaći naslovi, stručni pojmovi).
 export async function searchAll(
-  terms: string[],
+  q: SearchQueries,
   opts: { openAlexKey?: string; wants?: Wants } = {},
 ): Promise<SourceResult[]> {
   const w = opts.wants ?? "any";
-  const all: [string, (q: string) => Promise<Item[]>, Wants[]][] = [
-    ["Project Gutenberg", gutenberg, ["books", "any"]],
+  const intl = q.international;
+  const both = [...new Set([...intl, ...q.local])].slice(0, 4);
+  const sch = q.scholarly.length ? q.scholarly : intl.slice(0, 2);
+  const all: [string, (q: string) => Promise<Item[]>, Wants[], string[]][] = [
+    ["Project Gutenberg", gutenberg, ["books", "any"], intl],
     // Standard Ebooks blokira zahtjeve s Cloudflareovih IP-ova (403); ostaje kao poveznica na stranici.
-    ["Open Library", openLibrary, ["books", "any"]],
-    ["Internet Archive", internetArchive, ["books", "any"]],
-    ["Wikizvor (hr)", (q) => wikisource(q, "hr"), ["books", "any"]],
-    ["Wikisource (en)", (q) => wikisource(q, "en"), ["books", "any"]],
-    ["OpenAlex", (q) => openAlex(q, opts.openAlexKey), ["articles", "books", "any"]],
-    // arXiv je samo znanost/tehnika; za pitanja o knjigama daje šum.
-    ["arXiv", arxiv, ["articles", "any"]],
-    ["LibriVox", librivox, ["audio", "books", "any"]],
+    ["Open Library", openLibrary, ["books", "any"], both],
+    ["Internet Archive", internetArchive, ["books", "any"], both],
+    ["Wikizvor (hr)", (x) => wikisource(x, "hr"), ["books", "any"], q.local.length ? q.local : intl.slice(0, 1)],
+    ["Wikisource (en)", (x) => wikisource(x, "en"), ["books", "any"], intl],
+    ["OpenAlex", (x) => openAlex(x, opts.openAlexKey), ["articles", "books", "any"], sch],
+    // arXiv je samo znanost/tehnika; za pitanja o knjigama daje šum, pa samo uz stručne upite.
+    ["arXiv", arxiv, ["articles", "any"], w === "articles" ? sch : q.scholarly],
+    ["LibriVox", librivox, ["audio", "books", "any"], intl],
   ];
-  const jobs = all.filter(([, , ws]) => ws.includes(w)).map(([n, f]) => [n, f] as [string, (q: string) => Promise<Item[]>]);
+  const jobs = all
+    .filter(([, , ws, terms]) => ws.includes(w) && terms.length > 0)
+    .map(([n, f, , terms]) => [n, f, terms] as [string, (q: string) => Promise<Item[]>, string[]]);
   return Promise.all(
-    jobs.map(async ([name, fn]): Promise<SourceResult> => {
+    jobs.map(async ([name, fn, terms]): Promise<SourceResult> => {
       const settled = await Promise.allSettled(terms.map((t) => fn(t)));
       const items: Item[] = [];
       const seen = new Set<string>();
@@ -331,20 +343,29 @@ export const CITY_LIBS: Record<string, { name: string; host: string }> = {
 
 // Poveznice na kataloge knjižnica (nemaju javni API) — za posudbu novijih djela.
 // Knjižnica korisnikova grada (ako ga je odabrao) ide prva i označena je s mine: true.
-export function libraryLinks(term: string, city?: string) {
-  const q = enc(term);
-  const mine = city && CITY_LIBS[city] ? [{ name: CITY_LIBS[city].name, url: zaki(CITY_LIBS[city].host, q), mine: true }] : [];
+export interface LibraryQueries {
+  hr: string;
+  regional: string;
+  world: string;
+}
+
+// term = upit kojim je poveznica složena (stranica ga prikazuje kad se razlikuje od glavnog).
+export function libraryLinks(lq: LibraryQueries, city?: string) {
+  const hr = enc(lq.hr);
+  const rg = enc(lq.regional);
+  const wd = enc(lq.world);
+  const mine = city && CITY_LIBS[city] ? [{ name: CITY_LIBS[city].name, url: zaki(CITY_LIBS[city].host, hr), mine: true, term: lq.hr }] : [];
   const big = ["zagreb", "rijeka", "split"]
     .filter((c) => c !== city)
-    .map((c) => ({ name: CITY_LIBS[c].name, url: zaki(CITY_LIBS[c].host, q) }));
+    .map((c) => ({ name: CITY_LIBS[c].name, url: zaki(CITY_LIBS[c].host, hr), term: lq.hr }));
   return [
     ...mine,
-    { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${q}` },
-    { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${q}` },
+    { name: "NSK katalog (Zagreb)", url: `https://katalog.nsk.hr/discovery/search?vid=385BUKINET_ZANSK:VU1&lang=hr&query=any,contains,${hr}`, term: lq.hr },
+    { name: "BUKINET (hrvatske sveučilišne knjižnice)", url: `https://katalog.bukinet.hr/discovery/search?vid=385BUKINET_NETWORK:VU1_UNION&lang=hr&query=any,contains,${hr}`, term: lq.hr },
     ...big,
-    { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${q}` },
-    { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${q}` },
-    { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${q}` },
+    { name: "COBISS+ Bosna i Hercegovina", url: `https://plus.cobiss.net/cobiss/bh/bs/bib/search?q=${rg}`, term: lq.regional },
+    { name: "COBISS+ Srbija", url: `https://plus.cobiss.net/cobiss/sr/sr/bib/search?q=${rg}`, term: lq.regional },
+    { name: "WorldCat (svijet)", url: `https://search.worldcat.org/search?q=${wd}`, term: lq.world },
   ];
 }
 

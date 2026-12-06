@@ -239,9 +239,10 @@ export default {
       return json({ error: L(ui, `Pitanje je predugo (najviše ${MAX_QUESTION} znakova).`, `The question is too long (max ${MAX_QUESTION} characters).`) }, 400, h);
     const history = parseHistory(body.history);
     const prefs = parsePrefs(body.prefs);
+    const noClarify = body.noClarify === true; // korisnik je odabrao "traži ovako"
 
     // Predmemorija 6 h: isto pitanje + isti kontekst + isti filteri.
-    const norm = JSON.stringify(["v6", ui, question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
+    const norm = JSON.stringify(["v8", ui, noClarify, question.toLowerCase().replace(/\s+/g, " "), history.map((t) => t.q.toLowerCase()), prefs, city ?? ""]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
     const keyHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const cacheKey = new Request(`https://cache.knjigotrazilica/ask/${keyHex}`);
@@ -269,8 +270,23 @@ export default {
       if (ui === "en") p.reply_language = "en (English; write the whole answer and every reason in English)";
       // ZaKi katalozi blokiraju Cloudflare IP-jeve (429), pa stanje u knjižnicama ne čitamo uživo;
       // poveznice koriste upit prilagođen hrvatskim katalozima (hrvatski naslov prijevoda).
-      const results = await searchAll(p.search_terms, { openAlexKey: env.OPENALEX_API_KEY, wants: p.wants });
-      const libTerm = p.library_terms[0];
+      // Nejasno pitanje: prvo pitaj korisnika (pretraga se ne radi, štedi vrijeme i izvore).
+      if (p.clarify && !noClarify) {
+        const payload = { understanding: p.understanding, clarify: p.clarify };
+        ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(payload), { headers: { "Cache-Control": "max-age=21600" } })));
+        ctx.waitUntil(
+          recordDay(env, (d) => {
+            d.n++;
+            d.in += usage.input;
+            d.out += usage.output;
+            d.recent.push({ t: new Date().toISOString().slice(11, 16), q: question.slice(0, 200), dl: -1, total: 0, followup: history.length > 0 });
+          }).catch(() => {}),
+        );
+        return json(payload, 200, h);
+      }
+      const Q = p.queries;
+      const results = await searchAll(Q, { openAlexKey: env.OPENALEX_API_KEY, wants: p.wants });
+      const libTerm = Q.hr_libraries[0];
 
       // Prednost: željeni jezik, zatim slobodna preuzimanja, pa posudba, pa katalog.
       const rank: Record<Item["access"], number> = { download: 0, read_online: 1, borrow: 2, catalog: 3 };
@@ -291,13 +307,14 @@ export default {
       const a = await summarize(client, env.MODEL, question, history, prefs, p, items, usage);
       const payload = {
         answer: a.answer,
-        terms: p.search_terms,
+        understanding: p.understanding,
+        terms: [...new Set([...Q.international, ...Q.local, ...Q.scholarly])],
         libraryTerm: libTerm,
-        libraryTerms: p.library_terms,
+        libraryTerms: Q.hr_libraries,
         picks: a.picks.map((pk) => ({ ...items[pk.id], reason: pk.reason })),
         // Samo zapisi koje je AI ocijenio relevantnima (izvori vraćaju i nevezano, npr. Wikisource full-text).
         others: a.related.map((i) => items[i]).slice(0, 20),
-        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks(libTerm, city) : [],
+        libraries: a.suggest_libraries || items.every((i) => i.access !== "download") ? libraryLinks({ hr: libTerm, regional: Q.regional_libraries[0], world: Q.worldcat }, city) : [],
         sources: results.map((r) => ({ source: r.source, count: r.items.length, error: r.error })),
       };
       ctx.waitUntil(

@@ -118,6 +118,14 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.
 .libs{margin-top:14px;font-size:15px}
 .libs a{color:var(--accent);font-weight:600;margin-right:14px;display:inline-block;padding:4px 0}
 .libs a.mine{font-weight:700}
+.understood{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:0 8px 8px 0;font-size:15px}
+.understood small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.clarify{margin:6px 0 12px}
+.clarify p{margin:0 0 8px;font-weight:600}
+.clarify .opts{display:flex;flex-wrap:wrap;gap:8px}
+.clarify .opts .chip{min-height:36px;text-align:left}
+.clarify .linkbtn{margin-top:10px}
+.libs .lq{color:var(--muted);font-size:13px}
 .libterm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-size:14px;color:var(--muted)}
 .libterm .chip{min-height:30px;font-size:13px}
 .libterm .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -388,7 +396,7 @@ const T={hr:{
 "ai.audio":"Zvučna knjiga","ai.get":"⤓ Preuzmi","ai.open":"Otvori zapis ↗",
 "ai.follow":"Dopitaj ili suzi pretragu","ai.followph":"npr. a ima li na hrvatskom? samo zvučne knjige?","ai.followbtn":"Dopitaj",
 "ai.searched":"Pretraženo:","ai.cached":"iz predmemorije","ai.borrow":"Posudi u knjižnici:","ai.mine":"tvoj grad","ai.others":"Ostali rezultati",
-"ai.sources":"Izvori:","ai.libterm":"Pojam za knjižnice:","ai.down":"(nedostupan)","ai.wait":"Točim iz izvora… (obično 5–15 s)",
+"ai.sources":"Izvori:","ai.libterm":"Pojam za knjižnice:","ai.understood":"Razumijem:","ai.notit":"Nije to? Pojasni u polju ispod.","ai.asis":"Ne, traži ovako kako sam napisao","ai.pick":"Odaberi ili napiši svojim riječima ispod.","ai.down":"(nedostupan)","ai.wait":"Točim iz izvora… (obično 5–15 s)",
 "ai.share":"Podijeli ovu pretragu","ai.new":"Novo pitanje","ai.copied":"Link je kopiran.","ai.sharelink":"Link za dijeljenje",
 "ai.badjson":"Neispravan odgovor poslužitelja.","ai.neterr":"Ne mogu dohvatiti odgovor. Provjeri vezu i pokušaj ponovo.","ai.err":"Greška",
 "theme":"Tema","theme.auto":"automatska","theme.light":"svijetla","theme.dark":"tamna",
@@ -448,7 +456,7 @@ const T={hr:{
 "ai.audio":"Audiobook","ai.get":"⤓ Download","ai.open":"Open record ↗",
 "ai.follow":"Ask a follow-up or narrow the search","ai.followph":"e.g. is there a Croatian edition? audiobooks only?","ai.followbtn":"Ask",
 "ai.searched":"Searched:","ai.cached":"from cache","ai.borrow":"Borrow from a library:","ai.mine":"your city","ai.others":"Other results",
-"ai.sources":"Sources:","ai.libterm":"Library search term:","ai.down":"(unavailable)","ai.wait":"Pouring from the sources… (usually 5–15 s)",
+"ai.sources":"Sources:","ai.libterm":"Library search term:","ai.understood":"Understood:","ai.notit":"Not quite? Clarify in the box below.","ai.asis":"No, search exactly as I wrote it","ai.pick":"Pick one or type your own below.","ai.down":"(unavailable)","ai.wait":"Pouring from the sources… (usually 5–15 s)",
 "ai.share":"Share this search","ai.new":"New question","ai.copied":"Link copied.","ai.sharelink":"Share link",
 "ai.badjson":"Invalid server response.","ai.neterr":"Couldn't get an answer. Check your connection and try again.","ai.err":"Error",
 "theme":"Theme","theme.auto":"automatic","theme.light":"light","theme.dark":"dark",
@@ -721,7 +729,14 @@ function card(it){
 const FOLLOW=()=>`<form class="followup" id="fuForm" autocomplete="off"><label for="fuQ">${esc(t("ai.follow"))}</label><div class="furow"><input id="fuQ" maxlength="400" placeholder="${esc(t("ai.followph"))}"><button type="submit">${esc(t("ai.followbtn"))}</button></div></form>`;
 function body(d,last){
   const acc=a=>{const x=t("ai.access."+a);return x.startsWith("ai.")?a:x};
-  let h=`<div class="answer">${esc(d.answer)}<div class="terms">${esc(t("ai.searched"))} ${(d.terms||[]).map(esc).join(", ")}${d.cached?" · "+esc(t("ai.cached")):""}</div></div>`;
+  if(d.clarify){
+    let c=d.understanding?`<p class="understood">${esc(t("ai.understood"))} ${esc(d.understanding)}</p>`:"";
+    c+=`<div class="clarify"><p>${esc(d.clarify.question)}</p><div class="opts">${(d.clarify.options||[]).map(o=>`<button type="button" class="chip" data-clar="${esc(o)}">${esc(o)}</button>`).join("")}</div>`+
+      (last?`<button type="button" class="linkbtn" data-asis="1">${esc(t("ai.asis"))}</button>`:"")+`</div>`;
+    if(last)c+=FOLLOW();
+    return c;
+  }
+  let h=(d.understanding?`<p class="understood">${esc(t("ai.understood"))} ${esc(d.understanding)}${last?`<small>${esc(t("ai.notit"))}</small>`:""}</p>`:"")+`<div class="answer">${esc(d.answer)}<div class="terms">${esc(t("ai.searched"))} ${(d.terms||[]).map(esc).join(", ")}${d.cached?" · "+esc(t("ai.cached")):""}</div></div>`;
   if(last)h+=FOLLOW();
   if(d.picks&&d.picks.length)h+=`<div class="picks">${d.picks.map(card).join("")}</div>`;
   if(d.libraries&&d.libraries.length){
@@ -730,7 +745,7 @@ function body(d,last){
     const swap=u=>base&&cur!==base?u.split(encodeURIComponent(base)).join(encodeURIComponent(cur)):u;
     h+=`<div class="libs"><strong>${esc(t("ai.borrow"))}</strong> <button type="button" class="linkbtn" data-open="lendDlg">${esc(t("lend.short"))}</button>`+
       (base?`<div class="libterm">${esc(t("ai.libterm"))} ${terms.length>1?terms.map(x=>`<button type="button" class="chip" data-libterm="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join(""):`<b>${esc(cur)}</b>`}</div>`:"<br>")+
-      d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(swap(l.url))}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t("ai.mine"))+")":""} ↗</a>`:"").join("")+`</div>`;
+      d.libraries.map(l=>safe(l.url)?`<a class="${l.mine?"mine":""}" href="${esc(swap(l.url))}" target="_blank" rel="noopener noreferrer">${l.mine?"📍 ":""}${esc(l.name)}${l.mine?" ("+esc(t("ai.mine"))+")":""}${l.term&&l.term!==base?` <span class="lq">· ${esc(l.term)}</span>`:""} ↗</a>`:"").join("")+`</div>`;
   }
   if(d.others&&d.others.length)h+=`<details class="more"><summary>${esc(t("ai.others"))} (${d.others.length})</summary><ul>${d.others.map(o=>{const u=safe(o.download)||safe(o.url);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(o.title)}</a>`:esc(o.title)} <span class="meta">· ${esc(o.source)} · ${esc(acc(o.access))}</span></li>`}).join("")}</ul></details>`;
   if(d.sources)h+=`<div class="status">${esc(t("ai.sources"))} ${d.sources.map(s=>esc(s.source)+" "+(s.error?esc(t("ai.down")):s.count)).join(" · ")}</div>`;
@@ -749,13 +764,13 @@ function render(){
   document.body.classList.toggle("has-answer",thread.length>0);
 }
 let busy=false;
-async function ask(q,follow){
+async function ask(q,follow,noClarify){
   if(busy)return;busy=true;$("#askBtn").disabled=true;
   if(!follow)thread=[];
-  const history=follow?thread.filter(x=>x.data).slice(-3).map(x=>({q:x.q,answer:x.data.answer,terms:x.data.terms})):[];
+  const history=follow?thread.filter(x=>x.data).slice(-3).map(x=>({q:x.q,answer:x.data.answer||(x.data.clarify?(x.data.understanding||"")+" "+x.data.clarify.question:""),terms:x.data.terms||[]})):[];
   const turn={q,data:null,error:null};thread.push(turn);render();
   try{
-    const r=await fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,history,prefs:prefs(),city:KT.city||undefined,ui:KT.lang})});
+    const r=await fetch(API+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,history,prefs:prefs(),city:KT.city||undefined,ui:KT.lang,noClarify:!!noClarify})});
     const d=await r.json().catch(()=>({error:t("ai.badjson")}));
     if(!r.ok||d.error)turn.error=d.error||t("ai.err")+" "+r.status;else turn.data=d;
   }catch(err){turn.error=t("ai.neterr")}
@@ -767,6 +782,9 @@ $("#askForm").addEventListener("submit",e=>{e.preventDefault();const q=$("#askQ"
 $("#askQ").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#askForm").requestSubmit()}});
 document.addEventListener("submit",e=>{if(e.target.id!=="fuForm")return;e.preventDefault();const q=$("#fuQ").value.trim();if(q.length>=2)ask(q,true)});
 document.addEventListener("click",e=>{
+  const cl=e.target.closest("[data-clar]");
+  if(cl){ask(cl.dataset.clar,true);return}
+  if(e.target.closest("[data-asis]")){const tr=thread.pop();if(tr){$("#askQ").value=tr.q;ask(tr.q,thread.length>0,true)}return}
   const lt=e.target.closest("[data-libterm]");
   if(lt){const tr=thread[thread.length-1];if(tr&&tr.data){tr.data._libTerm=lt.dataset.libterm;render()}return}
   const b=e.target.closest("[data-save]");if(!b)return;
