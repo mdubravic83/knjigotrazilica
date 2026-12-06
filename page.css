@@ -65,3 +65,5 @@ footer p{margin:0 0 8px}
 .codes img{display:block;width:100%;height:auto;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--line);image-rendering:pixelated}
 .codes figcaption{font-size:14px;color:var(--muted);margin-top:6px}
 @media (max-width:480px){.bank{grid-template-columns:1fr;gap:2px}.bank dd{margin-bottom:8px}}
+mark.todo{background:#ffe08a;color:#3a2a00;border-radius:4px;padding:0 4px;font-weight:600}
+.meta{color:var(--muted);font-size:14px}
