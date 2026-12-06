@@ -1,0 +1,21 @@
+name: Greška / Bug
+description: Nešto ne radi kako treba
+labels: [greška]
+body:
+  - type: textarea
+    id: opis
+    attributes:
+      label: Što se dogodilo?
+      description: Što si tražio/la, što si očekivao/la i što se dogodilo. Možeš priložiti snimku zaslona.
+    validations:
+      required: true
+  - type: input
+    id: pitanje
+    attributes:
+      label: Pitanje ili link pretrage
+      description: Gumb „Podijeli ovu pretragu" daje link koji ponavlja istu pretragu.
+  - type: input
+    id: uredaj
+    attributes:
+      label: Uređaj i preglednik
+      placeholder: npr. Android, Chrome

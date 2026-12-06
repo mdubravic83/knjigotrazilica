@@ -1,0 +1,22 @@
+name: Novi izvor ili knjižnica
+description: Predloži legalan katalog, repozitorij ili zbirku
+labels: [izvor]
+body:
+  - type: input
+    id: naziv
+    attributes:
+      label: Naziv i adresa izvora
+    validations:
+      required: true
+  - type: textarea
+    id: pretraga
+    attributes:
+      label: Kako se pretražuje?
+      description: Primjer linka pretrage (npr. https://katalog.../search?q=Andrić) ili API, ako postoji.
+  - type: checkboxes
+    id: legalno
+    attributes:
+      label: Legalnost
+      options:
+        - label: Izvor je legalan (javno dobro, otvoreni pristup, knjižnica ili ovlašteni nakladnik).
+          required: true

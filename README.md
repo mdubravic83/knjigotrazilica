@@ -1,53 +1,75 @@
 # LibrIQ
 
-*Voda znanja, put do slobode.* — *libri* (knjige) + *libertas* (sloboda) + *ibrik* (posuda iz koje se toči voda).
-Logo: `logo.svg` (izvor svih ikona). Boje: bakar `#a4521c` / `#e59a5b` (tamno), tamnoplava `#1f3a5f`, papir `#faf7f0`.
-Repo i Worker se i dalje zovu `knjigotrazilica` (URL-ovi); domena libriq.eu dolazi kasnije.
+**Voda znanja, put do slobode.** · [LibrIQ.eu](https://libriq.eu)
 
-Jedna stranica za pretragu legalnih izvora knjiga: javno dobro (Gutenberg, Wikizvor…),
-knjižnični katalozi (NSK, BUKINET, COBISS+ BiH/SRB/CG/SLO, WorldCat) i otvoreni pristup
-(DOAB, OAPEN, Hrčak, arXiv…). Stranica samo otvara pretragu na stranici izvora; ništa ne
-preuzima i nema backend.
+LibrIQ pomaže pronaći knjige, znanstvene radove, članke i zvučne knjige koje se mogu
+**legalno i besplatno** čitati ili posuditi. Pitaš svojim riječima, a LibrIQ pretraži
+izvore javnog dobra, otvorenog pristupa i kataloge knjižnica u Hrvatskoj i regiji.
 
-## Objava na GitHub Pages
+*LibrIQ* = *libri* (knjige) + *libertas* (sloboda) + *ibrik* (posuda iz koje se toči voda),
+a **IQ** stoji za znanje i razumijevanje: pretragu koja shvati što tražiš.
 
-1. Napravi javni repozitorij (npr. `knjigotrazilica`) i pushaj ovu mapu.
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`.
-3. Nakon minute stranica je na `https://<korisnik>.github.io/knjigotrazilica/`.
+Nositelj projekta je **[Institut za medije](https://institut-ime.hr)**.
+Projekt je besplatan, bez reklama i bez praćenja korisnika.
 
-Dodavanje izvora: u `index.html` uredi niz `DRAWERS` (svaki izvor ima `n` naziv,
-`w` opis, `t` oznake i `u` funkciju koja od upita složi URL pretrage, ili `h` za običan link).
+> *English:* LibrIQ is a free, ad-free search assistant that finds books, papers, articles and
+> audiobooks you can read or borrow **legally and for free**: public-domain and open-access
+> sources plus library catalogues in Croatia and the region. Run by Institut za medije (Zagreb).
+> Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## AI pretraga („Pitaj")
+## Kako radi
 
-Polje „Pitaj" šalje pitanje Cloudflare Workeru (`worker/`), koji:
-1. s Claudeom (Haiku 5.5) složi 1–3 upita (ispravlja pravopis, dodaje engleske naslove),
-2. paralelno pretraži Gutenberg, Open Library, Internet Archive (samo javno dobro / slobodne
-   licence), OpenAlex, arXiv i Wikizvor/Wikisource,
-3. s Claudeom sažme što je stvarno dostupno, a za zaštićena djela uputi na knjižnice.
+1. **Razumijevanje.** AI (Claude Haiku) iz pitanja zaključi što korisnik traži: djelo, autora ili
+   temu. Kod dvosmislenih pitanja ponudi izbor.
+2. **Upiti po katalozima.** Za svaku vrstu izvora složi poseban upit: međunarodni izvori
+   (izvorni ili engleski naslov), domaća izdanja, znanstveni radovi, hrvatske knjižnice (ZaKi,
+   NSK, BUKINET), COBISS (BiH, Srbija, Crna Gora, Slovenija, Sj. Makedonija) i WorldCat.
+3. **Pretraga** Project Gutenberga, Open Libraryja, Internet Archivea (samo slobodna djela),
+   Wikizvora/Wikisourcea, OpenAlexa, arXiva i LibriVoxa.
+4. **Odgovor.** AI preporuči samo ono što je pretraga stvarno našla i nikad ne izmišlja
+   naslove. Za zaštićena djela uputi na knjižnice. Piratske izvore nikad ne predlaže.
 
-Zaštita kredita: 5 pitanja/min i 20/dan po IP-u, 300/dan ukupno (`worker/wrangler.toml`),
-ista pitanja 6 h iz predmemorije, zahtjevi samo s `mdubravic83.github.io`.
+Ostalo: napredna pretraga (autor, država, grad, godine, publika, samo besplatno), 26 gradskih
+knjižnica, upute za e-posudbu, „Moja polica", hrvatsko i englesko sučelje, instalacija na
+mobitel (PWA), dijeljenje pretrage linkom.
 
-Objava Workera: `cd worker && npx wrangler deploy` (lokalno, nakon `npx wrangler login`).
-Tajne: `npx wrangler secret put ANTHROPIC_API_KEY` (i neobavezno `OPENALEX_API_KEY`).
+## Privatnost
 
-## Dodatno
+Bilježe se samo pitanja i broj rezultata, **bez IP adrese** (radi poboljšanja izvora).
+Polica, grad i postavke žive samo u pregledniku korisnika. Pitanja se obrađuju AI modelom
+(Anthropic Claude) preko Cloudflare Workera.
 
-- **Dopitivanje**: nakon odgovora polje „Dopitaj" šalje i zadnja 3 pitanja/odgovora kao kontekst.
-- **Filteri**: vrsta (knjige, članci, zvučne knjige) i jezik (HR/BS/SR, EN, DE).
-- **Dijeljenje**: link oblika `#pitaj=...&vrsta=...&jezik=...` otvara stranicu i odmah postavlja pitanje.
-- **Instalacija na mobitel** (PWA): `manifest.webmanifest`, `sw.js`, ikone `icon-*.png`.
-- **Admin**: `admin.html` (nije povezana s javnom stranicom) — prijava lozinkom (`ADMIN_PASSWORD`, sesija 30 dana,
-  potpisana s `ADMIN_KEY`), dashboard: pitanja po danima, trošak, zdravlje izvora, pitanja bez rezultata.
-  administratorski ključ iz `~/.config/knjigotrazilica/admin-key` (tajna `ADMIN_KEY` u Workeru).
-  Bilježe se samo pitanja i brojevi rezultata, bez IP adrese.
-- **Gradske knjižnice**: 26 ZaKi kataloga (Zagreb, Split, Rijeka, Pula, Karlovac, Dubrovnik…) s izravnom
-  pretragom, Osijek i Zadar kao poveznica. „Moj grad" (pamti se u pregledniku) stavlja tu knjižnicu prvu,
-  a AI je nudi uz odgovor. Popis je u `index.html` (`CITIES`) i `worker/src/sources.ts` (`CITY_LIBS`), isti id-jevi.
-- **E-posudba**: dijalog s uputama za ZaKi Book (e-knjige i zvučne e-knjige za članove knjižnica).
-- **Moja polica**: „☆ Spremi" kod rezultata, sprema se samo u pregledniku (`kt-shelf`), može se kopirati kao popis.
-- **English**: gumb EN/HR u zaglavlju; prijevodi su u objektu `T` u `index.html`. Worker vraća poruke greške na engleskom (`ui: "en"`).
-- **Tjedni sažetak**: cron ponedjeljkom 7:00 UTC šalje sažetak na `ADMIN_EMAIL` preko Resenda.
-  Treba `npx wrangler secret put RESEND_API_KEY` i `npx wrangler secret put REPORT_FROM`
-  (npr. `LibrIQ <izvjestaj@libriq.eu>`, domena potvrđena u Resendu). Gumb „Pošalji sažetak sada" je u adminu.
+## Struktura
+
+| Put | Što je |
+|---|---|
+| `index.html` | cijela stranica (HTML, CSS, JS, prijevodi u objektu `T`) |
+| `o-projektu.html`, `plan-razvoja.html`, `podrzi.html` | stranice projekta (`page.css`, `page.js`) |
+| `worker/` | Cloudflare Worker: `/ask` (AI + pretraga), admin statistika, tjedni sažetak |
+| `worker/src/ai.ts` | promptovi i sheme (razumijevanje, upiti po katalozima, odgovor) |
+| `worker/src/sources.ts` | izvori, gradske knjižnice (`CITY_LIBS`), poveznice na kataloge |
+| `site/wrangler.toml` | Worker `libriq` koji poslužuje stranicu na libriq.eu |
+| `brand/` | varijante loga (aktivna je A7); `brand/use.sh <id>` postavlja ikone |
+
+## Pokretanje lokalno
+
+```bash
+python3 -m http.server 8788        # stranica na http://localhost:8788 (koristi javni API)
+cd worker && npm ci && npx wrangler dev   # vlastiti Worker (treba ANTHROPIC_API_KEY u .dev.vars)
+```
+
+Objava (samo održavatelji): `cd worker && npx wrangler deploy` i `cd site && npx wrangler deploy`.
+Tajne se postavljaju s `npx wrangler secret put …` i nikad ne idu u repozitorij.
+
+## Sudjelovanje i podrška
+
+- Kod, ideje, prijave grešaka: [CONTRIBUTING.md](CONTRIBUTING.md) i [Issues](../../issues).
+- Plan razvoja: [libriq.eu/plan-razvoja](https://libriq.eu/plan-razvoja).
+- Podrška i donacije: [libriq.eu/podrzi](https://libriq.eu/podrzi).
+
+Kod se razvija uz pomoć AI alata (Claude Code); svaku promjenu pregledava i objavljuje održavatelj.
+
+## Licenca
+
+[GNU AGPL-3.0](LICENSE) © 2026 Institut za medije. Tko pokrene izmijenjenu verziju kao javnu
+uslugu, mora objaviti i njezin izvorni kod. Logo i ime LibrIQ nisu obuhvaćeni licencom koda.

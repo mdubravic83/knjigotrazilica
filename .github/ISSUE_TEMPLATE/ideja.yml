@@ -1,0 +1,14 @@
+name: Ideja / Feature
+description: Prijedlog nove mogućnosti
+labels: [ideja]
+body:
+  - type: textarea
+    id: ideja
+    attributes:
+      label: Što predlažeš?
+    validations:
+      required: true
+  - type: textarea
+    id: zasto
+    attributes:
+      label: Kome i kako bi pomoglo?
