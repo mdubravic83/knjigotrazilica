@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://libriq.eu/">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#faf7f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1f3a5f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="alternate icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -40,9 +40,10 @@ document.documentElement.lang=l})();
 </script>
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#111214);--ink:light-dark(#18233a,#ecebe6);--muted:light-dark(#5a5c66,#a3a5ad);
---card:light-dark(#faf7f0,#1b1c20);--line:light-dark(#e2dccd,#2f3136);--chip:light-dark(#f2eee4,#24262b);
---accent:light-dark(#a4521c,#e59a5b);--on-accent:light-dark(#ffffff,#1a0d04);--navy:#1f3a5f;--shadow:light-dark(0 8px 30px rgba(23,24,28,.08),0 8px 30px rgba(0,0,0,.4))}
+--bg:light-dark(#ffffff,#1f3a5f);--ink:light-dark(#18233a,#f3efe6);--muted:light-dark(#5a5c66,#b9c6d8);
+--card:light-dark(#faf7f0,#26466f);--line:light-dark(#e2dccd,#3b5b85);--chip:light-dark(#f2eee4,#2c4d78);
+--lg0:light-dark(#C98A4A,#F0C48E);--lg1:light-dark(#A4521C,#C58A4C);--lg2:light-dark(#6E3A14,#8E5628);--lw:light-dark(#2F7FB5,#9FD3F2);
+--accent:light-dark(#a4521c,#efab6f);--on-accent:light-dark(#ffffff,#1a0d04);--navy:#1f3a5f;--shadow:light-dark(0 8px 30px rgba(23,24,28,.08),0 8px 30px rgba(8,18,34,.45))}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -60,7 +61,7 @@ button:disabled{opacity:.6;cursor:wait}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .top .bar{display:flex;align-items:center;gap:8px;min-height:60px;max-width:1100px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;font:700 20px/1 Newsreader,Georgia,serif;text-decoration:none;margin-right:auto}
-.brand img{width:38px;height:38px;border-radius:9px}
+.brand svg{height:56px;width:auto;flex:none;margin:-6px 0}
 .iconbtn{min-height:40px;min-width:40px;padding:0 10px;font-size:18px;line-height:1;position:relative}
 .iconbtn.txt{font-size:13px;font-weight:700;letter-spacing:.04em}
 .count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:700 11px/18px "Public Sans",sans-serif}
@@ -243,7 +244,7 @@ dialog .close{background:var(--ink);color:var(--bg);border-color:var(--ink);widt
 
 <header class="top gut">
   <div class="bar">
-    <a class="brand" href="./"><img src="logo.svg" alt="Libriq"><span>Libriq</span></a>
+    <a class="brand" href="./" aria-label="Libriq"><svg viewBox="104 68 361 398" class="logo" aria-hidden="true" focusable="false"><defs><linearGradient id="lbr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg0)"/><stop offset=".5" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><g fill="none" stroke="url(#lbr)" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(256 300) rotate(18) scale(.88) translate(-256 -300) translate(-24 0)"><path d="M244,132 C244,172 236,188 214,206 C164,242 158,302 176,338 C194,378 230,394 256,394 C282,394 318,378 336,338 C354,302 348,242 298,206 C276,188 268,172 268,132" stroke-width="19"/><path d="M226,132 L286,132" stroke-width="19"/><path d="M234,130 Q256,98 278,130" stroke-width="13"/><circle cx="256" cy="90" r="10" stroke="none" style="fill:var(--lg0)"/><path d="M338,322 C384,306 388,226 414,192 C424,180 436,176 446,178" stroke-width="16"/><path d="M242,158 C150,146 112,238 166,300" stroke-width="15"/><path d="M196,330 C206,358 230,374 256,378" stroke-width="7.5" stroke-opacity=".55"/></g><g transform="translate(436 256) scale(0.78)"><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41 L14,41 C17,40 19,37 19,33 C19,20 5,9 0,0 Z" style="fill:var(--lw)" fill-opacity=".14" stroke="none"/><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C-4,12 -13.5,20 -13.5,30 C-13.5,33 -12.5,35 -10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C-2.5,14 -8,21 -8,28 C-8,30.5 -7,32 -5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><path d="M0,0 C5,9 19,20 19,33 C19,37 17,40 14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C4,12 13.5,20 13.5,30 C13.5,33 12.5,35 10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C2.5,14 8,21 8,28 C8,30.5 7,32 5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><circle cx="0" cy="0" r="3.4" stroke="none" style="fill:var(--lg0)"/></g><g transform="translate(435 302) scale(0.78)"><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41 L14,41 C17,40 19,37 19,33 C19,20 5,9 0,0 Z" style="fill:var(--lw)" fill-opacity=".14" stroke="none"/><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C-4,12 -13.5,20 -13.5,30 C-13.5,33 -12.5,35 -10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C-2.5,14 -8,21 -8,28 C-8,30.5 -7,32 -5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><path d="M0,0 C5,9 19,20 19,33 C19,37 17,40 14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C4,12 13.5,20 13.5,30 C13.5,33 12.5,35 10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C2.5,14 8,21 8,28 C8,30.5 7,32 5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><circle cx="0" cy="0" r="3.4" stroke="none" style="fill:var(--lg0)"/></g><g transform="translate(434 348) scale(0.78)"><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41 L14,41 C17,40 19,37 19,33 C19,20 5,9 0,0 Z" style="fill:var(--lw)" fill-opacity=".14" stroke="none"/><path d="M0,0 C-5,9 -19,20 -19,33 C-19,37 -17,40 -14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C-4,12 -13.5,20 -13.5,30 C-13.5,33 -12.5,35 -10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C-2.5,14 -8,21 -8,28 C-8,30.5 -7,32 -5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><path d="M0,0 C5,9 19,20 19,33 C19,37 17,40 14,41" stroke="url(#lbr)" stroke-width="6.6"/><path d="M0,3 C4,12 13.5,20 13.5,30 C13.5,33 12.5,35 10.5,36" style="stroke:var(--lw)" stroke-width="3.6"/><path d="M0,6 C2.5,14 8,21 8,28 C8,30.5 7,32 5.5,33" style="stroke:var(--lw)" stroke-width="2.9" stroke-opacity=".85"/><circle cx="0" cy="0" r="3.4" stroke="none" style="fill:var(--lg0)"/></g><path d="M150,436 Q203,414 256,436 Q309,414 362,436" stroke-width="10" stroke-opacity=".8"/><path d="M186,456 Q221,442 256,456 Q291,442 326,456" stroke-width="6" stroke-opacity=".45"/></g></svg><span>Libriq</span></a>
     <button type="button" class="iconbtn" id="shelfBtn" data-ta="shelf.open" data-tt="shelf.open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="count" id="shelfCount" hidden>0</span></button>
     <button type="button" class="iconbtn txt" id="langBtn">EN</button>
     <button type="button" class="iconbtn" id="themeBtn" aria-label="Tema" title="Tema">◐</button>
